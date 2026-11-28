@@ -1,0 +1,97 @@
+# Proyecto final Big Data Tools: inspecciones de alimentos de Chicago
+# Levantar todo:   docker compose up -d --build
+services:
+
+  # --- Dato estructurado (capa plata + tablas de control) — Sesión 2 ---
+  postgres:
+    image: postgres:16
+    container_name: docker_postgres
+    environment:
+      POSTGRES_USER: psqluser
+      POSTGRES_PASSWORD: psqlpass
+      POSTGRES_DB: bigdatatools1
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d      # crea los esquemas la primera vez
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U psqluser -d bigdatatools1"]
+      interval: 5s
+      retries: 10
+
+  # --- Dato semiestructurado (capa bronce, JSON crudo) — Sesión 4 ---
+  mongo:
+    image: mongo:7
+    container_name: docker_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # --- Servidor y UI de Prefect (orquestación y observabilidad) — Sesión 3 ---
+  prefect-server:
+    build: .
+    image: chicago-inspecciones:latest
+    container_name: prefect_server
+    command: prefect server start --host 0.0.0.0
+    environment:
+      PREFECT_UI_API_URL: http://localhost:4200/api
+    ports:
+      - "4200:4200"
+    volumes:
+      - prefect_data:/root/.prefect
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 10s
+      retries: 12
+
+  # --- Pipeline: queda programado (serve) todos los días a las 6 a. m. ---
+  pipeline:
+    image: chicago-inspecciones:latest
+    container_name: pipeline
+    command: python -m pipeline.flujo --programar
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+      PG_HOST: postgres
+      PG_PORT: "5432"
+      MONGO_URI: mongodb://mongo:27017
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+      prefect-server:
+        condition: service_healthy
+
+  # --- Dashboard de Streamlit (visualización y observabilidad) ---
+  dashboard:
+    image: chicago-inspecciones:latest
+    container_name: dashboard
+    command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PG_HOST: postgres
+      PG_PORT: "5432"
+      MONGO_URI: mongodb://mongo:27017
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      - postgres
+      - mongo
+
+volumes:
+  pg_data:
+  mongo_data:
+  prefect_data:

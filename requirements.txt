@@ -1,0 +1,21 @@
+# Versiones probadas con Python 3.13
+requests==2.34.2
+pandas==3.0.5
+numpy==2.5.3
+pyarrow==26.0.1
+duckdb==2.0.1
+psycopg2-binary==2.9.13
+SQLAlchemy==2.1.9
+pymongo==4.20.2
+geopandas==1.2.0
+shapely==2.2.0
+pyogrio==0.13.0
+scikit-learn==1.9.1
+joblib==1.6.0
+prefect==3.9.5
+python-dotenv==1.2.3
+streamlit==1.67.0
+plotly==7.2.0
+# Solo para las pruebas automáticas
+pytest==9.1.1
+mongomock==4.3.0

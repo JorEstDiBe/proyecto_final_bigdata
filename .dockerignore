@@ -1,0 +1,7 @@
+.env
+data/
+evidencias/
+**/__pycache__
+**/.pytest_cache
+.venv/
+*.zip
