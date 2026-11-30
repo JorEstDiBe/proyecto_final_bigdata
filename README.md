@@ -1,8 +1,8 @@
-# Proyecto final Big Data Tools: inspecciones de alimentos de Chicago
+# Proyecto final Herramientas de Big Data: Inspecciones de alimentos de Chicago
 
-**Pregunta:** ¿qué establecimientos de Chicago tienen más probabilidad de **fallar** su próxima inspección sanitaria, y qué factores lo explican?
+**Pregunta:** ¿Qué establecimientos de Chicago tienen más probabilidad de fallar su próxima inspección sanitaria, y qué factores lo explican?
 
-Este proyecto construye un pipeline de Big Data con los temas del curso. Descarga todas las inspecciones del portal de datos abiertos de Chicago (desde 2010) y las guarda en un *lakehouse* de tres capas: bronce, plata y oro. Las analiza con DuckDB y entrena un modelo que ordena los establecimientos por riesgo de falla. Prefect orquesta y monitorea todo, y los resultados se ven en un dashboard de Streamlit.
+Este proyecto construye un pipeline de Big Data. Descarga todas las inspecciones del portal de datos abiertos de Chicago (desde 2010) y las guarda en un *lakehouse* de tres capas: bronce, plata y oro. Las analiza con DuckDB y entrena un modelo que ordena los establecimientos por riesgo de falla. Prefect orquesta y monitorea todo, y los resultados se ven en un dashboard de Streamlit.
 
 ```
  API SODA (JSON)            BRONCE                    PLATA                        ORO                  CONSUMO
@@ -39,7 +39,7 @@ Los archivos que están directamente en `pipeline/` son compartidos por todas la
 
 ## Decisiones de herramientas: Parquet sí, Polars no
 
-**Parquet** es el formato de las capas plata y oro. Con los datos reales, el mismo contenido ocupa 11,7 MB en Parquet, 72,3 MB en CSV y 176,7 MB en JSON, y la misma consulta tarda 0,007 s contra 2,019 s y 0,458 s (ver la tabla de abajo y `comparar_formatos`).
+**Parquet** es el formato de las capas plata y oro. Con los datos reales, el mismo contenido ocupa 11,7 MB en Parquet, 72,3 MB en CSV y 176,7 MB en JSON, y la misma consulta tarda 0,007 s contra 2,019 s y 0,458 s.
 
 **Polars** se evaluó para la preparación de datos, que hoy se hace con pandas. Se midió el paso más pesado, separar el texto de violaciones en un millón de filas: Polars lo hace unas 2 veces más rápido, lo que ahorra unos 5 segundos en una corrida completa de unos 11 minutos (menos del 1 %). Las agregaciones pesadas ya las hace DuckDB, que también es columnar y lee el Parquet directo. Por eso el pipeline no usa Polars: sería una tercera librería para el mismo trabajo sin una ganancia que se note, con el mismo criterio con el que no se usó Spark. La medición se puede repetir con los datos reales:
 
@@ -77,7 +77,7 @@ El resultado queda en `evidencias/comparacion_pandas_polars.csv`.
 | Random Forest | 0,675 | 0,341 | 33,6 % |
 | **Gradient Boosting (mejor modelo)** | **0,679** | **0,347** | **34,0 %** |
 
-Con el mismo número de inspecciones, el modelo encuentra **unas 1,75 veces más fallas** que la regla actual, que en la práctica no predice mejor que el azar. Las variables más importantes son los días desde la última inspección, si la visita es una reinspección, las violaciones de la inspección anterior y la tasa histórica de falla del establecimiento.
+Con el mismo número de inspecciones, el modelo encuentra unas 1,75 veces más fallas que la regla actual, que en la práctica no predice mejor que el azar. Las variables más importantes son los días desde la última inspección, si la visita es una reinspección, las violaciones de la inspección anterior y la tasa histórica de falla del establecimiento.
 
 ## Estructura
 
@@ -86,7 +86,7 @@ proyecto_final_bigdata/
 ├── docker-compose.yml      # postgres, mongo, prefect-server, pipeline, dashboard
 ├── Dockerfile              # una imagen de Python 3.13 para pipeline, Prefect y dashboard
 ├── requirements.txt
-├── .env.example            # credenciales (cópielo como .env)
+├── .env.example            # credenciales
 ├── .streamlit/config.toml  # tema del dashboard con la paleta de colores
 ├── pytest.ini
 ├── sql/01_esquema.sql      # esquemas silver y control en PostgreSQL
@@ -123,11 +123,11 @@ proyecto_final_bigdata/
 
 ## Dashboard
 
-El dashboard tiene seis pestañas: **Resumen**, **Factores de riesgo**, **Mapa**, **Modelo y prioridad**, **Establecimiento** y **Observabilidad**. Todo usa una sola paleta: azul `#1f5fa6` como color principal, coral `#e8734a` y verde azulado `#2a9d8f` como acentos y gris `#8a94a0` para las referencias. El tema está en `.streamlit/config.toml`. Si cambia el dashboard o el tema, reconstruya con `docker compose up -d --build`. No hace falta volver a correr el pipeline.
+El dashboard tiene seis pestañas: **Resumen**, **Factores de riesgo**, **Mapa**, **Modelo y prioridad**, **Establecimiento** y **Observabilidad**. Usa la misma estética de la presentación: fondo crema `#f4f1ec`, verde salvia `#6b8a68` como color principal, verde bosque `#344e37` para títulos y valores, camel `#d4a373` como acento y gris cálido `#a19a8f` para las referencias. Los títulos van en League Spartan y el texto en Open Sans (Google Fonts). El encabezado muestra las etapas del pipeline y los integrantes del equipo. El tema está en `.streamlit/config.toml` y los mismos colores están al inicio de `dashboard/app.py`.
 
 ## Cómo correrlo
 
-Requisitos: **Docker Desktop** abierto (con unos 4 GB de RAM asignados) y **git**.
+Requisitos: Docker Desktop abierto (con unos 4 GB de RAM asignados) y git.
 
 ```bash
 # 1. Descargar el proyecto
@@ -148,7 +148,7 @@ Después, abrir en el navegador:
 - **Dashboard:** http://localhost:8501
 - **Prefect UI:** http://localhost:4200
 
-El contenedor `pipeline` deja creado el *deployment* **inspecciones-diarias**, que corre todos los días a las **6:00 a. m. (hora de Colombia)** en modo incremental. También se puede lanzar a mano desde la UI de Prefect (*Deployments → inspecciones-diarias → Run → Quick run*) o con:
+El contenedor `pipeline` deja creado el *deployment* inspecciones-diarias, que corre todos los días a las 6:00 a. m. (hora de Colombia) en modo incremental. También se puede lanzar a mano desde la UI de Prefect (*Deployments → inspecciones-diarias → Run → Quick run*) o con:
 
 ```bash
 docker compose exec pipeline python -m pipeline.flujo --modo incremental
