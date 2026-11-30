@@ -1,12 +1,8 @@
-"""
-ANALÍTICA CON DUCKDB (capa oro).
-
-DuckDB es el motor OLAP de la Sesión 2: columnar, vectorizado y consulta los
-archivos Parquet directamente desde disco, sin servidor. Aquí reemplaza a
-Spark: las agregaciones y las funciones de ventana se escriben en SQL.
-
-Todas las tablas de oro se guardan en Parquet y son las que lee el dashboard.
-"""
+# Fase 3 de CRISP DM. Preparación de los datos.
+# Construye la capa oro con DuckDB a partir de los Parquet de la capa plata.
+# DuckDB es columnar, no necesita servidor y lee los Parquet directo desde el disco.
+# Con este volumen de datos cabe en una sola máquina y por eso no se usa Spark.
+# Aquí salen las tablas descriptivas, las variables del modelo y la comparación de formatos.
 import time
 
 import duckdb
@@ -17,7 +13,7 @@ from pipeline.decoradores import get_directory_size
 
 
 def conectar_duckdb() -> duckdb.DuckDBPyConnection:
-    """Conexión en memoria con vistas sobre los Parquet de la capa plata."""
+    # Abre DuckDB en memoria con vistas sobre los Parquet de la capa plata.
     con = duckdb.connect()
     plata = config.SILVER_DIR.as_posix()
     con.execute(f"""CREATE VIEW inspecciones AS
@@ -27,16 +23,15 @@ def conectar_duckdb() -> duckdb.DuckDBPyConnection:
 
 
 def _guardar(con, consulta: str, nombre: str) -> int:
-    """Ejecuta una consulta y guarda el resultado como Parquet en la capa oro."""
+    # Ejecuta una consulta y guarda el resultado como Parquet en la capa oro.
     destino = (config.GOLD_DIR / f"{nombre}.parquet").as_posix()
     con.execute(f"COPY ({consulta}) TO '{destino}' (FORMAT PARQUET);")
     filas = con.execute(f"SELECT COUNT(*) FROM read_parquet('{destino}')").fetchone()[0]
-    print(f"✓ Oro: {nombre}.parquet ({filas} filas)")
+    print(f"Oro: {nombre}.parquet ({filas} filas)")
     return filas
 
 
-# ---------------- Consultas de la analítica descriptiva ----------------
-
+# Tasa de falla de cada mes.
 SQL_TASA_MENSUAL = """
     SELECT date_trunc('month', fecha_inspeccion) AS mes, periodo,
            COUNT(*) AS evaluadas, SUM(fallo) AS fallas,
@@ -46,7 +41,7 @@ SQL_TASA_MENSUAL = """
     GROUP BY ALL ORDER BY mes
 """
 
-# Formato LARGO con UNION ALL (Sesión 2): una sola tabla para varias dimensiones
+# Tasa de falla por varias dimensiones en una sola tabla larga unida con UNION ALL.
 SQL_TASA_CATEGORIA = """
     SELECT 'Tipo de establecimiento' AS dimension, tipo_establecimiento AS categoria, periodo,
            COUNT(*) AS evaluadas, SUM(fallo) AS fallas, ROUND(100.0 * AVG(fallo), 2) AS tasa_falla
@@ -65,6 +60,7 @@ SQL_TASA_CATEGORIA = """
     FROM inspecciones WHERE fallo IS NOT NULL GROUP BY ALL
 """
 
+# Tasa de falla por área comunitaria.
 SQL_TASA_AREA = """
     SELECT area_comunitaria, periodo,
            COUNT(*) AS evaluadas, SUM(fallo) AS fallas, ROUND(100.0 * AVG(fallo), 2) AS tasa_falla
@@ -73,11 +69,13 @@ SQL_TASA_AREA = """
     GROUP BY ALL
 """
 
+# Cantidad de inspecciones por resultado.
 SQL_RESULTADOS = """
     SELECT resultado, periodo, COUNT(*) AS inspecciones
     FROM inspecciones GROUP BY ALL ORDER BY inspecciones DESC
 """
 
+# Violaciones más frecuentes y qué tanto aparecen en inspecciones fallidas.
 SQL_TOP_VIOLACIONES = """
     SELECT v.periodo, v.numero, v.descripcion,
            COUNT(*) AS veces,
@@ -90,11 +88,9 @@ SQL_TOP_VIOLACIONES = """
     ORDER BY veces DESC
 """
 
-# ---------------- Variables del modelo con FUNCIONES DE VENTANA ----------------
-# El marco "ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING" usa SOLO las
-# inspecciones anteriores del mismo establecimiento: así se evita la fuga de
-# información (no se usa nada que no se conociera el día de la inspección).
-
+# Variables del modelo calculadas con funciones de ventana.
+# La ventana previas solo mira las inspecciones anteriores del mismo establecimiento.
+# Así ninguna variable usa información que no se conocía el día de la inspección.
 SQL_FEATURES = """
     SELECT inspection_id, license_id, fecha_inspeccion, fallo,
            tipo_establecimiento, riesgo, tipo_inspeccion, reinspeccion, area_comunitaria, mes,
@@ -112,7 +108,8 @@ SQL_FEATURES = """
                        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
 """
 
-# Estado actual de cada establecimiento: insumo para el ranking de prioridad
+# Estado actual de cada establecimiento que sirve para el ranking de prioridad.
+# Se dejan por fuera los establecimientos cuya última visita fue Out of Business.
 SQL_ESTADO_ESTABLECIMIENTOS = """
     WITH evaluadas AS (
         SELECT * FROM inspecciones WHERE license_id IS NOT NULL AND fallo IS NOT NULL
@@ -127,7 +124,7 @@ SQL_ESTADO_ESTABLECIMIENTOS = """
                MIN(fecha_inspeccion) AS primera_inspeccion
         FROM evaluadas GROUP BY license_id
     ),
-    cerrados AS (   -- establecimientos cuya última visita fue 'Out of Business'
+    cerrados AS (
         SELECT license_id FROM (
             SELECT license_id, resultado,
                    ROW_NUMBER() OVER (PARTITION BY license_id ORDER BY fecha_inspeccion DESC) AS rn
@@ -146,10 +143,8 @@ SQL_ESTADO_ESTABLECIMIENTOS = """
 
 
 def comparar_formatos(con) -> None:
-    """
-    Compara CSV, JSON y Parquet con el MISMO contenido (Sesión 1):
-    tamaño en disco y tiempo de una consulta analítica con DuckDB.
-    """
+    # Guarda el mismo contenido en CSV, JSON y Parquet.
+    # Compara el tamaño en disco y el tiempo de una misma consulta con DuckDB.
     tmp = config.GOLD_DIR / "_comparacion"
     tmp.mkdir(exist_ok=True)
     rutas = {"CSV": tmp / "inspecciones.csv", "JSON": tmp / "inspecciones.json",
@@ -170,11 +165,11 @@ def comparar_formatos(con) -> None:
         ruta.unlink()
     tmp.rmdir()
     pd.DataFrame(filas).to_parquet(config.GOLD_DIR / "comparacion_formatos.parquet", index=False)
-    print("✓ Oro: comparacion_formatos.parquet", filas)
+    print("Oro: comparacion_formatos.parquet", filas)
 
 
 def construir_oro() -> dict:
-    """Construye todas las tablas de la capa oro. Devuelve el número de filas de cada una."""
+    # Construye todas las tablas de la capa oro y devuelve cuántas filas tiene cada una.
     con = conectar_duckdb()
     try:
         resumen = {
@@ -193,7 +188,7 @@ def construir_oro() -> dict:
 
 
 def tamano_capas_mb() -> dict:
-    """Tamaño en MB de cada capa (para la tabla de observabilidad)."""
+    # Calcula el tamaño en MB de cada capa para la tabla de observabilidad.
     return {f"mb_{nombre}": round(get_directory_size(carpeta) / 1024 ** 2, 2)
             for nombre, carpeta in [("bronce", config.BRONZE_DIR), ("plata", config.SILVER_DIR),
                                     ("oro", config.GOLD_DIR)]}

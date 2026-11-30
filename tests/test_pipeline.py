@@ -1,19 +1,19 @@
-"""
-Pruebas unitarias de las reglas más importantes del pipeline.
-Correr:  pytest -q
-"""
+# Pruebas unitarias de las reglas más importantes del pipeline.
+# Se corren con pytest y no necesitan internet ni bases de datos.
 import duckdb
 import numpy as np
 import pandas as pd
 
-from pipeline.analitica import SQL_FEATURES
-from pipeline.modelo import captura_top
-from pipeline.transformacion import (limpiar_inspecciones, normalizar_tipo_establecimiento,
-                                     parsear_violaciones, validar_calidad)
+from pipeline.fase1_negocio.negocio import definir_objetivo, puntaje_regla_actual
+from pipeline.fase2_datos.calidad import validar_calidad
+from pipeline.fase3_preparacion.analitica import SQL_FEATURES
+from pipeline.fase3_preparacion.transformacion import (limpiar_inspecciones, normalizar_tipo_establecimiento,
+                                                       parsear_violaciones)
+from pipeline.fase5_evaluacion.evaluacion import captura_top
 
 
 def registro(inspection_id, fecha, resultado="Pass", licencia="100", violaciones=None, **extra):
-    """Un registro con el formato de la API de Chicago."""
+    # Arma un registro con el mismo formato de la API de Chicago.
     base = {"inspection_id": str(inspection_id), "dba_name": "LOCAL", "aka_name": "LOCAL",
             "license_": licencia, "facility_type": "Restaurant", "risk": "Risk 1 (High)",
             "address": "123 W MADISON ST", "zip": "60602", "inspection_date": f"{fecha}T00:00:00.000",
@@ -41,13 +41,13 @@ def test_limpieza_objetivo_licencia_y_duplicados():
         registro(1, "2020-01-01", "Fail"),
         registro(2, "2020-01-02", "Pass w/ Conditions", licencia="0"),
         registro(3, "2020-01-03", "Out of Business"),
-        registro(3, "2020-01-03", "Out of Business"),   # duplicado
+        registro(3, "2020-01-03", "Out of Business"),   # Registro duplicado.
     ])
     insp = limpiar_inspecciones(crudo)
     assert len(insp) == 3
     assert insp["fallo"].tolist()[:2] == [1, 0]
-    assert pd.isna(insp["fallo"].iloc[2])                # no evaluable
-    assert pd.isna(insp["license_id"].iloc[1])           # licencia 0 = sin licencia
+    assert pd.isna(insp["fallo"].iloc[2])                # Resultado que no se puede evaluar.
+    assert pd.isna(insp["license_id"].iloc[1])           # La licencia 0 se toma como vacía.
     assert insp["periodo"].iloc[0] == "Desde jul-2018"
 
 
@@ -58,7 +58,7 @@ def test_normalizacion_tipo_establecimiento():
 
 
 def test_variables_del_modelo_sin_fuga_de_informacion():
-    """Las variables de una inspección solo pueden usar inspecciones ANTERIORES del mismo local."""
+    # Las variables de una inspección solo pueden usar inspecciones anteriores del mismo local.
     inspecciones = pd.DataFrame({
         "inspection_id": [1, 2, 3], "license_id": [100, 100, 100],
         "fecha_inspeccion": pd.to_datetime(["2020-01-01", "2020-06-01", "2021-01-01"]),
@@ -70,7 +70,7 @@ def test_variables_del_modelo_sin_fuga_de_informacion():
     f = con.execute(SQL_FEATURES + " ORDER BY fecha_inspeccion").df()
 
     assert f["inspecciones_previas"].tolist() == [0, 1, 2]
-    assert f["fallas_previas"].tolist() == [0, 1, 1]          # nunca incluye el resultado actual
+    assert f["fallas_previas"].tolist() == [0, 1, 1]          # Nunca incluye el resultado actual.
     assert pd.isna(f["fallo_anterior"].iloc[0]) and f["fallo_anterior"].tolist()[1:] == [1, 0]
     assert pd.isna(f["violaciones_anteriores"].iloc[0]) and f["violaciones_anteriores"].tolist()[1:] == [5, 1]
     assert f["dias_desde_ultima"].tolist()[1:] == [152, 214]
@@ -89,3 +89,12 @@ def test_chequeos_de_calidad():
     calidad = {c["chequeo"]: c for c in validar_calidad(crudo, insp, parsear_violaciones(insp))}
     assert calidad["inspection_id duplicados"]["ok"] is True
     assert calidad["Violaciones que no siguen el patrón (%)"]["valor"] == 50.0
+
+def test_objetivo_y_regla_actual():
+    # La variable objetivo y la regla actual se definen en la fase de comprensión del negocio.
+    resultado = pd.Series(["Fail", "Pass", "Pass w/ Conditions", "Out of Business"])
+    fallo = definir_objetivo(resultado)
+    assert fallo.tolist()[:3] == [1, 0, 0]
+    assert pd.isna(fallo.iloc[3])
+    # El riesgo 1 recibe el puntaje más alto y el vacío se trata como riesgo bajo.
+    assert puntaje_regla_actual(pd.Series([1, 2, 3, None], dtype="Int64")).tolist() == [3, 2, 1, 1]

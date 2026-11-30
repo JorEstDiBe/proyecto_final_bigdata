@@ -13,14 +13,41 @@ Este proyecto construye un pipeline de Big Data con los temas del curso. Descarg
                                                           PostgreSQL control.*: corridas, tiempos, calidad
 ```
 
+## Metodología: CRISP-DM
+
+El proyecto sigue CRISP-DM (Cross-Industry Standard Process for Data Mining). El código está organizado en una carpeta por fase, y el flujo de Prefect (`pipeline/flujo.py`) recorre las fases en orden. Cada tarea lleva el número de su fase en el nombre, así que en la UI de Prefect se ve en qué fase va la corrida.
+
+| Fase de CRISP-DM | Carpeta | Qué hace | Tareas de Prefect |
+|---|---|---|---|
+| 1. Comprensión del negocio | `pipeline/fase1_negocio/` | Pregunta, variable objetivo (`fallo`) y regla actual de la ciudad (prioridad por nivel de riesgo), que es la línea base | Se registra al inicio de cada corrida |
+| 2. Comprensión de los datos | `pipeline/fase2_datos/` | Extracción de la API a NDJSON, carga del JSON crudo a MongoDB (bronce) y chequeos de calidad | `Fase 2 Extraer`, `Fase 2 Cargar a MongoDB`, `Fase 2 Leer bronce`, `Fase 2 Validar calidad` |
+| 3. Preparación de los datos | `pipeline/fase3_preparacion/` | Limpieza, violaciones en formato largo, áreas comunitarias, plata en Parquet y PostgreSQL, oro y variables del modelo con DuckDB | `Fase 3 Transformar`, `Fase 3 Guardar plata en Parquet`, `Fase 3 Cargar plata a PostgreSQL`, `Fase 3 Analítica con DuckDB` |
+| 4. Modelado | `pipeline/fase4_modelado/` | Partición temporal y entrenamiento de regresión logística, Random Forest y Gradient Boosting | `Fase 4 Entrenar modelos` |
+| 5. Evaluación | `pipeline/fase5_evaluacion/` | Comparación contra la regla actual con ROC-AUC, PR-AUC y captura del top 20 %, elección del mejor modelo e importancia de variables | `Fase 5 Evaluar modelos` |
+| 6. Despliegue | `pipeline/fase6_despliegue/` y `dashboard/` | Ranking de prioridad, artefactos, evidencias, ejecución diaria programada y dashboard | `Fase 6 Generar ranking`, `Fase 6 Publicar artefactos`, `Fase 6 Generar evidencias` |
+
+Los archivos que están directamente en `pipeline/` son compartidos por todas las fases: `config.py`, `conexiones.py`, `control.py` (tablas de control), `decoradores.py` y `flujo.py` (orquestación).
+
 ## Temas del curso que cubre
 
 | Sesión | Tema | Dónde está |
 |---|---|---|
-| 1 | Formatos de datos (CSV vs JSON vs Parquet) | `pipeline/analitica.py` → `comparar_formatos` y pestaña *Observabilidad* |
-| 2 | Docker, PostgreSQL (modelo relacional, ACID, `COPY`) y DuckDB (OLAP) | `docker-compose.yml`, `sql/01_esquema.sql`, `pipeline/carga_postgres.py`, `pipeline/analitica.py` |
-| 3 | Pipeline con Prefect, arquitectura medallón y decoradores | `pipeline/flujo.py`, `pipeline/decoradores.py`, carpetas `data/bronze`, `data/silver` y `data/gold` |
-| 4 | MongoDB para datos semiestructurados (JSON crudo, upsert, índice geoespacial) | `pipeline/carga_mongo.py` |
+| 1 | Formatos de datos (CSV vs JSON vs Parquet) | `pipeline/fase3_preparacion/analitica.py` → `comparar_formatos` y pestaña *Observabilidad* |
+| 2 | Docker, PostgreSQL (modelo relacional, ACID, `COPY`) y DuckDB (OLAP) | `docker-compose.yml`, `sql/01_esquema.sql`, `pipeline/fase3_preparacion/carga_postgres.py`, `pipeline/fase3_preparacion/analitica.py` |
+| 3 | CRISP-DM, pipeline con Prefect, arquitectura medallón y decoradores | Carpetas `pipeline/fase1_*` a `fase6_*`, `pipeline/flujo.py`, `pipeline/decoradores.py`, carpetas `data/bronze`, `data/silver` y `data/gold` |
+| 4 | MongoDB para datos semiestructurados (JSON crudo, upsert, índice geoespacial) | `pipeline/fase2_datos/carga_mongo.py` |
+
+## Decisiones de herramientas: Parquet sí, Polars no
+
+**Parquet** es el formato de las capas plata y oro. Con los datos reales, el mismo contenido ocupa 11,7 MB en Parquet, 72,3 MB en CSV y 176,7 MB en JSON, y la misma consulta tarda 0,007 s contra 2,019 s y 0,458 s (ver la tabla de abajo y `comparar_formatos`).
+
+**Polars** se evaluó para la preparación de datos, que hoy se hace con pandas. Se midió el paso más pesado, separar el texto de violaciones en un millón de filas: Polars lo hace unas 2 veces más rápido, lo que ahorra unos 5 segundos en una corrida completa de unos 10 minutos (menos del 1 %). Las agregaciones pesadas ya las hace DuckDB, que también es columnar y lee el Parquet directo. Por eso el pipeline no usa Polars: sería una tercera librería para el mismo trabajo sin una ganancia que se note, con el mismo criterio con el que no se usó Spark. La medición se puede repetir con los datos reales:
+
+```bash
+docker compose exec pipeline python -m pipeline.fase3_preparacion.comparacion_polars
+```
+
+El resultado queda en `evidencias/comparacion_pandas_polars.csv`.
 
 ## Resultados principales (corrida con datos reales, 28-nov-2026)
 
@@ -64,17 +91,33 @@ proyecto_final_bigdata/
 ├── sql/01_esquema.sql      # esquemas silver y control en PostgreSQL
 ├── pipeline/
 │   ├── config.py           # configuración central (lee .env)
-│   ├── decoradores.py      # timing_decorator y reporte_tamano (Taller 3)
-│   ├── extraccion.py       # API SODA con paginación -> NDJSON (bronce)
-│   ├── carga_mongo.py      # NDJSON -> MongoDB con upsert (bronce)
-│   ├── transformacion.py   # limpieza, violaciones, áreas comunitarias, calidad (plata)
-│   ├── carga_postgres.py   # COPY a PostgreSQL + tablas de control
-│   ├── analitica.py        # DuckDB: agregaciones y funciones de ventana (oro)
-│   ├── modelo.py           # 3 modelos + regla actual, partición temporal, ranking
-│   └── flujo.py            # flujo de Prefect (incremental + programado)
+│   ├── conexiones.py       # conexiones a PostgreSQL y MongoDB
+│   ├── control.py          # marca de agua, corridas, tiempos y calidad
+│   ├── decoradores.py      # timing_decorator y reporte_tamano
+│   ├── flujo.py            # orquestación con Prefect de las 6 fases
+│   ├── fase1_negocio/
+│   │   └── negocio.py              # pregunta, variable objetivo y regla actual
+│   ├── fase2_datos/
+│   │   ├── extraccion.py           # API SODA con paginación -> NDJSON (bronce)
+│   │   ├── carga_mongo.py          # NDJSON -> MongoDB con upsert (bronce)
+│   │   └── calidad.py              # chequeos de calidad de datos
+│   ├── fase3_preparacion/
+│   │   ├── transformacion.py       # limpieza, violaciones y áreas comunitarias (plata)
+│   │   ├── carga_postgres.py       # COPY a PostgreSQL (plata)
+│   │   ├── analitica.py            # DuckDB: agregaciones y variables del modelo (oro)
+│   │   └── comparacion_polars.py   # medición pandas vs Polars
+│   ├── fase4_modelado/
+│   │   └── modelo.py               # partición temporal y 3 modelos
+│   ├── fase5_evaluacion/
+│   │   └── evaluacion.py           # métricas, regla actual, mejor modelo e importancia
+│   └── fase6_despliegue/
+│       ├── ranking.py              # lista de prioridad de establecimientos
+│       └── evidencias.py           # PNG, CSV, consultas, log y resumen de cada corrida
 ├── dashboard/app.py        # Streamlit (6 pestañas)
-├── tests/test_pipeline.py  # 6 pruebas unitarias
-└── docs/consultas_evidencia.sql   # consultas SQL para las evidencias
+├── tests/test_pipeline.py  # 7 pruebas unitarias
+├── docs/consultas_evidencia.sql   # consultas SQL para las evidencias
+├── scripts/evidencias.*    # guarda docker ps, pytest, logs y conteo de MongoDB
+└── evidencias/             # se crea sola: gráficas, tablas, logs y resumen de cada corrida
 ```
 
 ## Cómo correrlo
@@ -133,40 +176,45 @@ streamlit run dashboard/app.py
 pytest -v
 ```
 
-Son 6 pruebas unitarias. Verifican el parseo de violaciones y su gravedad, la limpieza (objetivo, licencias y duplicados), la normalización de tipos de establecimiento, que las variables del modelo **no tengan fuga de información** (solo usan inspecciones anteriores), la métrica de captura y los chequeos de calidad. No necesitan internet ni bases de datos.
+Son 7 pruebas unitarias. Verifican la variable objetivo y la regla actual, el parseo de violaciones y su gravedad, la limpieza (objetivo, licencias y duplicados), la normalización de tipos de establecimiento, que las variables del modelo **no tengan fuga de información** (solo usan inspecciones anteriores), la métrica de captura y los chequeos de calidad. No necesitan internet ni bases de datos.
 
 ## Evidencias de ejecución
 
-Consultas SQL de evidencia (tamaños, vista pivote, integridad, corridas, marca de agua, tiempos y calidad):
+**Automáticas.** Cada corrida del flujo termina con la tarea *Generar evidencias*, que crea `evidencias/<fecha_hora>/` en la carpeta del proyecto:
+
+| Carpeta / archivo | Contenido |
+|---|---|
+| `graficas/` | PNG: tasa de falla mensual, por tipo de establecimiento, riesgo, tipo de inspección y área comunitaria, resultados, top violaciones, CSV vs JSON vs Parquet, métricas de los modelos, curvas de captura y ROC, importancia de variables, mapa de riesgo, tiempo por tarea, tamaño de las capas e historial de corridas |
+| `tablas/` | CSV de esas mismas tablas (se abren en Excel) |
+| `consultas/consultas_postgres.txt` | Salida de `docs/consultas_evidencia.sql` (conteos, tamaños, vista pivote, integridad, corridas, marca de agua, tiempos y calidad) |
+| `consultas/mongo_resumen.json` | Documentos en MongoDB, índices y un documento crudo de ejemplo |
+| `logs/pipeline.log` | Log completo de la corrida (flujo y tareas de Prefect) |
+| `resumen.md` | Números de la corrida, métricas de los modelos y comparación de formatos |
+
+Para regenerarlas sin volver a correr el pipeline: `docker compose exec pipeline python -m pipeline.evidencias`
+
+**Complementarias (salidas de consola).** Con los contenedores arriba:
 
 ```bash
-docker exec -i docker_postgres psql -U psqluser -d bigdatatools1 < docs/consultas_evidencia.sql
+bash scripts/evidencias.sh                                         # Mac/Linux/Git Bash
+powershell -ExecutionPolicy Bypass -File scripts\evidencias.ps1    # Windows
 ```
 
-En Windows PowerShell (el `<` no funciona ahí, así que primero se copia el archivo al contenedor):
+Guardan en `evidencias/manual_<fecha>/`: `docker compose ps`, `pytest -v`, los logs del contenedor `pipeline` y el conteo de MongoDB.
 
-```powershell
-docker cp docs/consultas_evidencia.sql docker_postgres:/tmp/consultas.sql
-docker exec -it docker_postgres psql -U psqluser -d bigdatatools1 -f /tmp/consultas.sql
-```
-
-Lista de capturas:
-- [ ] `docker compose ps` con los 5 servicios arriba
+**Capturas de pantalla que faltan a mano** (no se pueden generar por código):
 - [ ] Prefect UI → *Runs*: corridas completa e incremental en estado *Completed*
-- [ ] Prefect UI → grafo de tareas de una corrida y sus logs
+- [ ] Prefect UI → grafo de tareas de una corrida
 - [ ] Prefect UI → *Artifacts*: `resumen-corrida`, `calidad-datos` y `metricas-modelos`
 - [ ] Prefect UI → *Deployments*: `inspecciones-diarias` con la programación diaria
-- [ ] Salida de `docs/consultas_evidencia.sql`
-- [ ] MongoDB: `docker exec -it docker_mongo mongosh chicago --eval "db.inspecciones_raw.countDocuments()"`
 - [ ] Dashboard: una captura por pestaña
-- [ ] `pytest -v` en verde
 
 ## Problemas comunes
 
 | Síntoma | Solución |
 |---|---|
 | `port is already allocated` (5433, 27017, 4200 u 8501) | Hay otro contenedor o programa usando ese puerto. Deténgalo (`docker ps`) o cambie el puerto en `docker-compose.yml` |
-| `ModuleNotFoundError` solo dentro de Docker | Revise mayúsculas y extensiones de los archivos (`extraccion.py`, `__init__.py`). Windows no distingue mayúsculas, pero Linux sí |
+| `ModuleNotFoundError` solo dentro de Docker | Revise mayúsculas y extensiones de los archivos y que cada carpeta `faseN_*` tenga su `__init__.py`. Windows no distingue mayúsculas, pero Linux sí. Después de cambiar archivos, reconstruya con `docker compose up -d --build` |
 | `ConnectionResetError: [WinError 10054]` al terminar el flujo en Windows | Es un aviso de Windows al cerrar la conexión con el servidor de Prefect. Sale después de `Completed` y no afecta nada |
 | La API responde `429` o es muy lenta | Saque un *app token* gratis en data.cityofchicago.org y póngalo en `SODA_APP_TOKEN` del `.env` |
 | Los mapas salen en blanco | Los mapas base necesitan internet |

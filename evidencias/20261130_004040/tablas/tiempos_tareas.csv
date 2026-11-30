@@ -1,0 +1,13 @@
+﻿tarea,segundos
+transformar_plata,198.0
+extraer,169.23
+cargar_mongo,92.43
+cargar_postgres,71.99
+modelar,34.34
+leer_bronce,27.08
+validar,22.97
+analitica,19.34
+guardar_parquet,6.61
+evaluar,6.19
+preparar_infraestructura,2.52
+desplegar_ranking,0.34

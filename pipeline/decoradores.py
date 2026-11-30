@@ -1,12 +1,5 @@
-"""
-Decoradores propios para las tareas de Prefect (Taller 3).
-
-- timing_decorator: mide y registra la duración de cada tarea.
-- reporte_tamano: reporta el tamaño en disco de la carpeta de una capa.
-
-Recordatorio de la Sesión 3: al combinar decoradores, @task siempre va
-ARRIBA, para que Prefect controle el estado de toda la función decorada.
-"""
+# Decoradores propios para las tareas de Prefect.
+# El decorador task de Prefect siempre va arriba de estos para que Prefect controle toda la función.
 import logging
 import os
 import time
@@ -15,13 +8,12 @@ from typing import Callable
 
 from prefect import get_run_logger
 
-# Aquí se acumulan los tiempos de cada tarea de la corrida actual.
-# El flujo los guarda al final en la tabla control.tiempos_tareas (observabilidad).
+# Aquí se guardan los tiempos de cada tarea de la corrida actual.
 TIEMPOS_TAREAS: list[dict] = []
 
 
 def obtener_logger():
-    """Logger de Prefect si estamos dentro de un flujo; si no, uno normal."""
+    # Usa el logger de Prefect dentro de un flujo y uno normal por fuera.
     try:
         return get_run_logger()
     except Exception:
@@ -29,7 +21,7 @@ def obtener_logger():
 
 
 def timing_decorator(func: Callable) -> Callable:
-    """Decorador para medir el tiempo de ejecución de una tarea."""
+    # Mide cuánto tarda una tarea y lo registra.
     @wraps(func)
     def wrapper(*args, **kwargs):
         logger = obtener_logger()
@@ -46,7 +38,7 @@ def timing_decorator(func: Callable) -> Callable:
 
 
 def get_directory_size(path=".") -> int:
-    """Tamaño total en bytes de una carpeta (función entregada en el Taller 3)."""
+    # Suma el tamaño en bytes de todos los archivos de una carpeta.
     total_size = 0
     for dirpath, dirnames, filenames in os.walk(path):
         for f in filenames:
@@ -57,7 +49,7 @@ def get_directory_size(path=".") -> int:
 
 
 def tamano_legible(num_bytes: float) -> str:
-    """Convierte bytes a una unidad legible (KB, MB, GB)."""
+    # Convierte bytes a KB, MB o GB.
     for unidad in ["B", "KB", "MB", "GB"]:
         if num_bytes < 1024:
             return f"{num_bytes:.2f} {unidad}"
@@ -66,7 +58,7 @@ def tamano_legible(num_bytes: float) -> str:
 
 
 def reporte_tamano(carpeta) -> Callable:
-    """Decorador con parámetro: reporta el tamaño de 'carpeta' después de la tarea."""
+    # Reporta el tamaño de una carpeta cuando termina la tarea.
     def decorador(func: Callable) -> Callable:
         @wraps(func)
         def wrapper(*args, **kwargs):

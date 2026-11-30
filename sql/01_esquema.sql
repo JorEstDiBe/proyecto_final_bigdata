@@ -1,16 +1,13 @@
--- =====================================================================
--- Esquema relacional (capa plata + control) en PostgreSQL
--- Docker lo ejecuta automáticamente la primera vez que se crea el
--- contenedor (carpeta /docker-entrypoint-initdb.d). El pipeline también
--- lo ejecuta al iniciar, por eso todo usa IF NOT EXISTS.
--- =====================================================================
+-- Fase 3 de CRISP DM. Esquema relacional de la capa plata y de las tablas de control.
+-- Docker lo ejecuta la primera vez que se crea el contenedor de PostgreSQL.
+-- El pipeline también lo ejecuta al iniciar y por eso todo usa IF NOT EXISTS.
 
 CREATE SCHEMA IF NOT EXISTS silver;
 CREATE SCHEMA IF NOT EXISTS control;
 
--- ---------- Capa plata: modelo relacional ----------
+-- Capa plata con el modelo relacional.
 
--- Dimensión: un registro por licencia (establecimiento)
+-- Tabla de dimensión con un registro por licencia.
 CREATE TABLE IF NOT EXISTS silver.establecimientos (
     license_id            BIGINT PRIMARY KEY,
     nombre                TEXT,
@@ -24,7 +21,7 @@ CREATE TABLE IF NOT EXISTS silver.establecimientos (
     area_comunitaria      TEXT
 );
 
--- Hechos: un registro por inspección
+-- Tabla de hechos con un registro por inspección.
 CREATE TABLE IF NOT EXISTS silver.inspecciones (
     inspection_id                  BIGINT PRIMARY KEY,
     license_id                     BIGINT REFERENCES silver.establecimientos (license_id),
@@ -50,7 +47,7 @@ CREATE TABLE IF NOT EXISTS silver.inspecciones (
     anio                           SMALLINT
 );
 
--- Formato largo: una fila por violación encontrada en una inspección
+-- Tabla en formato largo con una fila por violación encontrada.
 CREATE TABLE IF NOT EXISTS silver.violaciones (
     inspection_id  BIGINT REFERENCES silver.inspecciones (inspection_id) ON DELETE CASCADE,
     periodo        TEXT,
@@ -64,8 +61,7 @@ CREATE INDEX IF NOT EXISTS idx_insp_fecha    ON silver.inspecciones (fecha_inspe
 CREATE INDEX IF NOT EXISTS idx_insp_licencia ON silver.inspecciones (license_id);
 CREATE INDEX IF NOT EXISTS idx_viol_insp     ON silver.violaciones (inspection_id);
 
--- Vista pivote con CASE WHEN (como el ejemplo de pivoteo de la Sesión 2):
--- tasa de falla (%) por año y nivel de riesgo
+-- Vista pivote con CASE WHEN que muestra la tasa de falla por año y nivel de riesgo.
 CREATE OR REPLACE VIEW silver.v_tasa_falla_anio_riesgo AS
 SELECT
     anio,
@@ -78,16 +74,16 @@ WHERE fallo IS NOT NULL
 GROUP BY anio
 ORDER BY anio;
 
--- ---------- Control y observabilidad del pipeline ----------
+-- Tablas de control y observabilidad del pipeline.
 
--- Marca de agua: última fecha de inspección cargada (carga incremental)
+-- Marca de agua con la última fecha de inspección cargada.
 CREATE TABLE IF NOT EXISTS control.marca_agua (
     id            SMALLINT PRIMARY KEY DEFAULT 1,
     ultima_fecha  DATE,
     actualizado   TIMESTAMP DEFAULT NOW()
 );
 
--- Una fila por corrida del flujo de Prefect
+-- Una fila por cada corrida del flujo de Prefect.
 CREATE TABLE IF NOT EXISTS control.pipeline_runs (
     run_id               TEXT PRIMARY KEY,
     modo                 TEXT,
@@ -105,14 +101,14 @@ CREATE TABLE IF NOT EXISTS control.pipeline_runs (
     error                TEXT
 );
 
--- Duración de cada tarea en cada corrida (lo mide el timing_decorator)
+-- Duración de cada tarea en cada corrida medida con timing_decorator.
 CREATE TABLE IF NOT EXISTS control.tiempos_tareas (
     run_id    TEXT,
     tarea     TEXT,
     segundos  NUMERIC
 );
 
--- Resultado de los chequeos de calidad de datos de cada corrida
+-- Resultado de los chequeos de calidad de cada corrida.
 CREATE TABLE IF NOT EXISTS control.calidad (
     run_id   TEXT,
     chequeo  TEXT,

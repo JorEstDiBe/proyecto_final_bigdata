@@ -1,8 +1,8 @@
-# Proyecto final Big Data Tools: inspecciones de alimentos de Chicago
-# Levantar todo:   docker compose up -d --build
+# Proyecto final de Big Data Tools sobre las inspecciones de alimentos de Chicago.
+# Todos los servicios se levantan con el comando que aparece en el README.
 services:
 
-  # --- Dato estructurado (capa plata + tablas de control) — Sesión 2 ---
+  # Base relacional para la capa plata y las tablas de control.
   postgres:
     image: postgres:16
     container_name: docker_postgres
@@ -14,13 +14,13 @@ services:
       - "5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
-      - ./sql:/docker-entrypoint-initdb.d      # crea los esquemas la primera vez
+      - ./sql:/docker-entrypoint-initdb.d      # Crea los esquemas la primera vez.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U psqluser -d bigdatatools1"]
       interval: 5s
       retries: 10
 
-  # --- Dato semiestructurado (capa bronce, JSON crudo) — Sesión 4 ---
+  # Base de documentos para la capa bronce con el JSON crudo.
   mongo:
     image: mongo:7
     container_name: docker_mongo
@@ -29,7 +29,7 @@ services:
     volumes:
       - mongo_data:/data/db
 
-  # --- Servidor y UI de Prefect (orquestación y observabilidad) — Sesión 3 ---
+  # Servidor e interfaz de Prefect para la orquestación y la observabilidad.
   prefect-server:
     build: .
     image: chicago-inspecciones:latest
@@ -46,7 +46,7 @@ services:
       interval: 10s
       retries: 12
 
-  # --- Pipeline: queda programado (serve) todos los días a las 6 a. m. ---
+  # Pipeline de las fases de CRISP DM programado todos los días a las 6 de la mañana.
   pipeline:
     image: chicago-inspecciones:latest
     container_name: pipeline
@@ -62,6 +62,7 @@ services:
       MONGO_URI: mongodb://mongo:27017
     volumes:
       - ./data:/app/data
+      - ./evidencias:/app/evidencias    # Las evidencias quedan en la carpeta del proyecto.
     depends_on:
       postgres:
         condition: service_healthy
@@ -70,7 +71,7 @@ services:
       prefect-server:
         condition: service_healthy
 
-  # --- Dashboard de Streamlit (visualización y observabilidad) ---
+  # Dashboard de Streamlit para la visualización y la observabilidad.
   dashboard:
     image: chicago-inspecciones:latest
     container_name: dashboard

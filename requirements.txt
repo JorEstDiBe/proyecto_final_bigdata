@@ -1,4 +1,4 @@
-# Versiones probadas con Python 3.13
+# Versiones probadas con Python 3.13.
 requests==2.34.2
 pandas==3.0.5
 numpy==2.5.3
@@ -16,6 +16,8 @@ prefect==3.9.5
 python-dotenv==1.2.3
 streamlit==1.67.0
 plotly==7.2.0
-# Solo para las pruebas automáticas
+matplotlib==3.11.2      # Gráficas PNG de las evidencias.
+polars==2.2.0           # Solo para la comparación de rendimiento con pandas.
+# Solo para las pruebas automáticas.
 pytest==9.1.1
 mongomock==4.3.0

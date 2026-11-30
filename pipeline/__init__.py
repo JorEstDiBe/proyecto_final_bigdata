@@ -1,1 +1,2 @@
-"""Pipeline de inspecciones de alimentos de Chicago (Proyecto final herramientas de Big Data )."""
+# Pipeline de inspecciones de alimentos de Chicago.
+# El código sigue las seis fases de CRISP DM y cada fase tiene su propia carpeta.

@@ -1,0 +1,117 @@
+### Filas por tabla de la capa plata.
+SELECT 'silver.establecimientos' AS tabla, COUNT(*) AS filas FROM silver.establecimientos
+UNION ALL SELECT 'silver.inspecciones', COUNT(*) FROM silver.inspecciones
+UNION ALL SELECT 'silver.violaciones', COUNT(*) FROM silver.violaciones;
+
+                  tabla   filas
+silver.establecimientos   49423
+    silver.inspecciones  319105
+     silver.violaciones 1032368
+
+### Tamaño en disco de cada tabla con sus índices.
+SELECT schemaname || '.' || relname AS tabla,
+       pg_size_pretty(pg_total_relation_size(relid)) AS tamano_total
+FROM pg_catalog.pg_statio_user_tables
+WHERE schemaname IN ('silver', 'control')
+ORDER BY pg_total_relation_size(relid) DESC;
+
+                  tabla tamano_total
+     silver.violaciones       342 MB
+    silver.inspecciones        87 MB
+silver.establecimientos      8432 kB
+  control.pipeline_runs        32 kB
+     control.marca_agua        24 kB
+ control.tiempos_tareas        16 kB
+        control.calidad        16 kB
+
+### Vista pivote con la tasa de falla por año y nivel de riesgo.
+SELECT * FROM silver.v_tasa_falla_anio_riesgo;
+
+ anio riesgo_alto riesgo_medio riesgo_bajo  inspecciones_evaluadas
+ 2010        23.9         25.1        39.3                   17382
+ 2011        22.6         25.3        37.4                   17584
+ 2012        21.2         24.0        30.4                   16018
+ 2013        18.3         21.1        27.1                   17068
+ 2014        19.4         19.9        26.2                   18621
+ 2015        19.9         19.7        24.7                   17892
+ 2016        21.2         22.4        25.2                   19860
+ 2017        22.0         22.7        25.4                   18499
+ 2018        21.9         21.7        30.7                   14849
+ 2019        22.2         21.5        29.4                   16121
+ 2020        22.8         22.9        27.4                   12600
+ 2021        23.1         22.9        24.6                   13139
+ 2022        24.9         24.5        25.2                   14286
+ 2023        24.8         24.7        27.7                   15413
+ 2024        21.9         20.6        22.5                   15995
+ 2025        21.0         21.1        23.5                   16060
+ 2026        21.2         22.8        20.8                   12520
+
+### Inspecciones con una licencia que no existe en establecimientos y debe dar 0.
+SELECT COUNT(*) AS inspecciones_huerfanas
+FROM silver.inspecciones i
+LEFT JOIN silver.establecimientos e USING (license_id)
+WHERE i.license_id IS NOT NULL AND e.license_id IS NULL;
+
+ inspecciones_huerfanas
+                      0
+
+### Inspecciones duplicadas en la capa plata y debe dar 0.
+SELECT COUNT(*) - COUNT(DISTINCT inspection_id) AS duplicados FROM silver.inspecciones;
+
+ duplicados
+          0
+
+### Rango de fechas cargado.
+SELECT MIN(fecha_inspeccion) AS primera, MAX(fecha_inspeccion) AS ultima, COUNT(*) AS inspecciones
+FROM silver.inspecciones;
+
+   primera     ultima  inspecciones
+2010-01-04 2026-11-27        319105
+
+### Historial de corridas del pipeline.
+SELECT modo, estado, inicio, fin, duracion_seg, registros_extraidos, documentos_mongo,
+       inspecciones_plata, violaciones_plata, mb_bronce, mb_plata, mb_oro
+FROM control.pipeline_runs ORDER BY inicio DESC;
+
+    modo    estado                     inicio                        fin duracion_seg  registros_extraidos  documentos_mongo  inspecciones_plata  violaciones_plata mb_bronce mb_plata mb_oro
+completa COMPLETED 2026-11-30 00:40:40.028091 2026-11-30 00:51:58.193800       678.17               319105            319105              319105            1032368     429.7    98.34   7.01
+
+### Marca de agua (carga incremental).
+SELECT * FROM control.marca_agua;
+
+ id ultima_fecha                actualizado
+  1   2026-11-27 2026-11-30 00:51:58.170385
+
+### Tiempo por tarea de la última corrida.
+SELECT t.tarea, t.segundos
+FROM control.tiempos_tareas t
+WHERE t.run_id = (SELECT run_id FROM control.pipeline_runs ORDER BY inicio DESC LIMIT 1)
+ORDER BY t.segundos DESC;
+
+                   tarea segundos
+       transformar_plata    198.0
+                 extraer   169.23
+            cargar_mongo    92.43
+         cargar_postgres    71.99
+                 modelar    34.34
+             leer_bronce    27.08
+                 validar    22.97
+               analitica    19.34
+         guardar_parquet     6.61
+                 evaluar     6.19
+preparar_infraestructura     2.52
+       desplegar_ranking     0.34
+
+### Chequeos de calidad de la última corrida.
+SELECT c.chequeo, c.valor, c.critico, c.ok
+FROM control.calidad c
+WHERE c.run_id = (SELECT run_id FROM control.pipeline_runs ORDER BY inicio DESC LIMIT 1);
+
+                                        chequeo    valor  critico   ok
+                      Inspecciones en plata > 0 319105.0     True True
+                       inspection_id duplicados      0.0     True True
+Fechas fuera de rango (antes de 2010 o futuras)      0.0    False True
+   Registros crudos descartados en limpieza (%)      0.0    False True
+               Inspecciones sin coordenadas (%)     0.33    False True
+        Violaciones que no siguen el patrón (%)      0.0    False True
+           Inspecciones sin licencia válida (%)     0.27    False True

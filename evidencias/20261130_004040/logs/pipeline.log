@@ -1,0 +1,70 @@
+2026-11-30 00:40:40,153 | INFO | prefect.flow_runs | Pregunta del proyecto: ¿Qué establecimientos de Chicago tienen más probabilidad de fallar su próxima inspección sanitaria y qué factores lo explican?
+2026-11-30 00:40:40,485 | INFO | prefect.task_runs | ✓ Esquemas silver y control listos en PostgreSQL
+2026-11-30 00:40:42,687 | INFO | prefect.task_runs | ✓ Áreas comunitarias descargadas: 77 polígonos
+2026-11-30 00:40:42,701 | INFO | prefect.task_runs | Tarea 'preparar_infraestructura' completada en 2.52 segundos
+2026-11-30 00:40:42,708 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:40:42,743 | INFO | prefect.task_runs | Modo COMPLETA: se descarga todo el histórico
+2026-11-30 00:40:42,749 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:41:14,642 | INFO | prefect.task_runs | ✓ Página con offset 0: 50000 registros -> pagina_0000000.ndjson
+2026-11-30 00:41:36,486 | INFO | prefect.task_runs | ✓ Página con offset 50000: 50000 registros -> pagina_0050000.ndjson
+2026-11-30 00:42:19,463 | INFO | prefect.task_runs | ✓ Página con offset 100000: 50000 registros -> pagina_0100000.ndjson
+2026-11-30 00:42:42,813 | INFO | prefect.task_runs | ✓ Página con offset 150000: 50000 registros -> pagina_0150000.ndjson
+2026-11-30 00:43:05,575 | INFO | prefect.task_runs | ✓ Página con offset 200000: 50000 registros -> pagina_0200000.ndjson
+2026-11-30 00:43:19,428 | INFO | prefect.task_runs | ✓ Página con offset 250000: 50000 registros -> pagina_0250000.ndjson
+2026-11-30 00:43:31,872 | INFO | prefect.task_runs | ✓ Página con offset 300000: 19105 registros -> pagina_0300000.ndjson
+2026-11-30 00:43:31,876 | INFO | prefect.task_runs | ✓ Extracción terminada: 319105 registros en 7 archivos
+2026-11-30 00:43:31,988 | INFO | prefect.task_runs | Tamaño de /app/data/bronze: 429.70 MB
+2026-11-30 00:43:31,991 | INFO | prefect.task_runs | Tarea 'extraer' completada en 169.23 segundos
+2026-11-30 00:43:31,998 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:43:58,718 | INFO | prefect.task_runs | ✓ Conectado a MongoDB
+2026-11-30 00:45:31,099 | INFO | prefect.task_runs | ✓ 319105 documentos escritos. Total en la colección: 319105
+2026-11-30 00:45:31,111 | INFO | prefect.task_runs | Tarea 'cargar_mongo' completada en 92.43 segundos
+2026-11-30 00:45:31,118 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:45:31,145 | INFO | prefect.task_runs | ✓ Conectado a MongoDB
+2026-11-30 00:45:58,200 | INFO | prefect.task_runs | ✓ 319105 documentos leídos de MongoDB
+2026-11-30 00:45:58,205 | INFO | prefect.task_runs | Tarea 'leer_bronce' completada en 27.08 segundos
+2026-11-30 00:45:58,209 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:49:16,190 | INFO | prefect.task_runs | ✓ Plata: 319105 inspecciones, 1032368 violaciones, 49423 establecimientos
+2026-11-30 00:49:16,215 | INFO | prefect.task_runs | Tarea 'transformar_plata' completada en 198.00 segundos
+2026-11-30 00:49:16,237 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:49:39,221 | INFO | prefect.task_runs | Tarea 'validar' completada en 22.97 segundos
+2026-11-30 00:49:39,231 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:49:45,843 | INFO | prefect.task_runs | Tamaño de /app/data/silver: 98.34 MB
+2026-11-30 00:49:45,847 | INFO | prefect.task_runs | Tarea 'guardar_parquet' completada en 6.61 segundos
+2026-11-30 00:49:45,855 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:50:57,850 | INFO | prefect.task_runs | ✓ PostgreSQL: 49423 establecimientos, 319105 inspecciones, 1032368 violaciones
+2026-11-30 00:50:57,855 | INFO | prefect.task_runs | Tarea 'cargar_postgres' completada en 71.99 segundos
+2026-11-30 00:50:57,863 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:50:59,450 | INFO | prefect.task_runs | ✓ Oro: tasa_falla_mensual.parquet (203 filas)
+2026-11-30 00:51:01,117 | INFO | prefect.task_runs | ✓ Oro: tasa_falla_categoria.parquet (54 filas)
+2026-11-30 00:51:01,531 | INFO | prefect.task_runs | ✓ Oro: tasa_falla_area.parquet (154 filas)
+2026-11-30 00:51:01,894 | INFO | prefect.task_runs | ✓ Oro: resultados.parquet (14 filas)
+2026-11-30 00:51:02,782 | INFO | prefect.task_runs | ✓ Oro: top_violaciones.parquet (110 filas)
+2026-11-30 00:51:03,570 | INFO | prefect.task_runs | ✓ Oro: features_modelo.parquet (273160 filas)
+2026-11-30 00:51:04,823 | INFO | prefect.task_runs | ✓ Oro: estado_establecimientos.parquet (25423 filas)
+2026-11-30 00:51:17,110 | INFO | prefect.task_runs | ✓ Oro: comparacion_formatos.parquet [{'formato': 'CSV', 'mb': 72.27, 'segundos_consulta': 0.875}, {'formato': 'JSON', 'mb': 176.74, 'segundos_consulta': 1.45}, {'formato': 'Parquet', 'mb': 11.64, 'segundos_consulta': 0.029}]
+2026-11-30 00:51:17,220 | INFO | prefect.task_runs | Tamaño de /app/data/gold: 5.70 MB
+2026-11-30 00:51:17,223 | INFO | prefect.task_runs | Tarea 'analitica' completada en 19.34 segundos
+2026-11-30 00:51:17,229 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:51:17,456 | INFO | prefect.task_runs | Entrenamiento: 93874 filas | Prueba: 28497 filas | Corte: 2025-01-01
+2026-11-30 00:51:29,113 | INFO | prefect.task_runs | ✓ Modelo entrenado: Regresión logística
+2026-11-30 00:51:43,011 | INFO | prefect.task_runs | ✓ Modelo entrenado: Random Forest
+2026-11-30 00:51:51,567 | INFO | prefect.task_runs | ✓ Modelo entrenado: Gradient Boosting
+2026-11-30 00:51:51,579 | INFO | prefect.task_runs | Tarea 'modelar' completada en 34.34 segundos
+2026-11-30 00:51:51,584 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:51:51,930 | INFO | prefect.task_runs | ✓ Regresión logística: {'modelo': 'Regresión logística', 'roc_auc': 0.6557, 'pr_auc': 0.3221, 'precision': 0.2935, 'recall': 0.6144, 'captura_top20': 0.3249}
+2026-11-30 00:51:52,460 | INFO | prefect.task_runs | ✓ Random Forest: {'modelo': 'Random Forest', 'roc_auc': 0.6753, 'pr_auc': 0.3413, 'precision': 0.3139, 'recall': 0.5938, 'captura_top20': 0.3359}
+2026-11-30 00:51:52,807 | INFO | prefect.task_runs | ✓ Gradient Boosting: {'modelo': 'Gradient Boosting', 'roc_auc': 0.6786, 'pr_auc': 0.3466, 'precision': 0.314, 'recall': 0.594, 'captura_top20': 0.3397}
+2026-11-30 00:51:52,827 | INFO | prefect.task_runs | ★ Mejor modelo: Gradient Boosting
+2026-11-30 00:51:57,785 | INFO | prefect.task_runs | Tarea 'evaluar' completada en 6.19 segundos
+2026-11-30 00:51:57,792 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:51:58,140 | INFO | prefect.task_runs | ✓ Oro: ranking_prioridad.parquet (13610 establecimientos activos)
+2026-11-30 00:51:58,143 | INFO | prefect.task_runs | Tarea 'desplegar_ranking' completada en 0.34 segundos
+2026-11-30 00:51:58,148 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:51:58,191 | INFO | prefect.flow_runs | ✓ Pipeline terminado correctamente
+2026-11-30 00:51:58,763 | INFO | prefect.flow_runs | ✓ Corrida 2e383a82-0e76-453d-bcc5-c79fe4d8925e registrada con estado COMPLETED
+2026-11-30 00:51:59,262 | INFO | prefect.task_runs | Finished in state Completed()
+2026-11-30 00:52:08,696 | INFO | prefect.task_runs | ✓ Conectado a MongoDB
+2026-11-30 00:52:24,609 | INFO | prefect.task_runs | ✓ Evidencias: 28 archivos en /app/evidencias/20261130_004040
+2026-11-30 00:52:24,612 | INFO | prefect.task_runs | Tarea 'evidencias' completada en 25.34 segundos
+2026-11-30 00:52:24,618 | INFO | prefect.task_runs | Finished in state Completed()

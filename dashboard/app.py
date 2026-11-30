@@ -1,13 +1,8 @@
-"""
-DASHBOARD DE STREAMLIT — Inspecciones de alimentos de Chicago.
-
-Lee las tres representaciones de los datos:
-- Capa oro (Parquet)        -> indicadores, mapa y modelo
-- PostgreSQL (control)      -> observabilidad del pipeline
-- MongoDB (bronce, JSON)    -> documento crudo de un establecimiento
-
-Correr:  streamlit run dashboard/app.py
-"""
+# Fase 6 de CRISP DM. Despliegue.
+# Dashboard de Streamlit con los resultados de las inspecciones de alimentos de Chicago.
+# Los indicadores, el mapa y el modelo salen de la capa oro en Parquet.
+# La observabilidad del pipeline sale de las tablas de control de PostgreSQL.
+# El documento crudo de cada inspección sale de MongoDB.
 import json
 import sys
 from pathlib import Path
@@ -21,11 +16,11 @@ from pymongo import MongoClient
 from sqlalchemy import create_engine
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from pipeline import config  # noqa: E402
+from pipeline import config
 
 st.set_page_config(page_title="Inspecciones de alimentos — Chicago", page_icon="🍽️", layout="wide")
 
-# --- Colores (mismo orden siempre; la identidad nunca depende solo del color: hay leyenda) ---
+# Colores del dashboard que siempre van en el mismo orden.
 AZUL, NARANJA, AQUA, GRIS = "#257de0", "#f47230", "#00b894", "#9c9c9c"
 COLORES_PERIODO = {"Antes de jul-2018": AZUL, "Desde jul-2018": NARANJA}
 COLORES_MODELO = {"Regla actual (nivel de riesgo)": GRIS, "Regresión logística": AZUL,
@@ -35,7 +30,7 @@ CENTRO_CHICAGO = {"lat": 41.84, "lon": -87.68}
 
 
 def estilo(fig, alto: int = 380):
-    """Estilo común: fondo limpio, rejilla suave y leyenda arriba."""
+    # Aplica el mismo estilo a todas las gráficas.
     fig.update_layout(template="plotly_white", height=alto, margin=dict(l=10, r=10, t=85, b=10),
                       title=dict(y=0.98, yanchor="top", x=0.01),
                       legend=dict(orientation="h", yanchor="bottom", y=1.01, x=0, title_text=""),
@@ -45,19 +40,18 @@ def estilo(fig, alto: int = 380):
     return fig
 
 
-# ---------------------------------------------------------------------
-# Acceso a datos (con caché para no releer en cada interacción)
-# ---------------------------------------------------------------------
+# Acceso a los datos con caché para no releerlos en cada interacción.
 
 @st.cache_data(ttl=600)
 def leer_oro(nombre: str) -> pd.DataFrame | None:
+    # Lee una tabla de la capa oro si existe.
     ruta = config.GOLD_DIR / f"{nombre}.parquet"
     return pd.read_parquet(ruta) if ruta.exists() else None
 
 
 @st.cache_data(ttl=600)
 def consultar_plata(sql: str, parametros: list | None = None) -> pd.DataFrame:
-    """Consulta los Parquet de la capa plata con DuckDB (sin cargarlos completos a memoria)."""
+    # Consulta los Parquet de la capa plata con DuckDB sin cargarlos completos a memoria.
     plata = config.SILVER_DIR.as_posix()
     con = duckdb.connect()
     con.execute(f"CREATE VIEW inspecciones AS SELECT * FROM "
@@ -70,12 +64,14 @@ def consultar_plata(sql: str, parametros: list | None = None) -> pd.DataFrame:
 
 @st.cache_resource
 def motor_postgres():
+    # Crea la conexión a PostgreSQL una sola vez.
     url = f"postgresql+psycopg2://{config.PG_USER}:{config.PG_PASS}@{config.PG_HOST}:{config.PG_PORT}/{config.PG_DB}"
     return create_engine(url, pool_pre_ping=True)
 
 
 @st.cache_data(ttl=60)
 def consultar_postgres(sql: str) -> pd.DataFrame | None:
+    # Devuelve el resultado de la consulta o None si PostgreSQL no responde.
     try:
         return pd.read_sql(sql, motor_postgres())
     except Exception:
@@ -83,7 +79,7 @@ def consultar_postgres(sql: str) -> pd.DataFrame | None:
 
 
 def documento_mongo(inspection_id: int) -> dict | None:
-    """Documento crudo (tal como llegó de la API) guardado en la capa bronce."""
+    # Trae el documento crudo de una inspección tal como llegó de la API.
     try:
         cliente = MongoClient(config.MONGO_URI, serverSelectionTimeoutMS=3000)
         doc = cliente[config.MONGO_DB][config.MONGO_COLECCION].find_one({"_id": int(inspection_id)})
@@ -95,18 +91,17 @@ def documento_mongo(inspection_id: int) -> dict | None:
 
 @st.cache_data
 def geojson_areas() -> dict | None:
+    # Lee los polígonos de las áreas comunitarias para el mapa.
     if not config.AREAS_GEOJSON.exists():
         return None
     datos = json.loads(config.AREAS_GEOJSON.read_text(encoding="utf-8"))
-    for f in datos["features"]:   # los nombres en plata están en mayúsculas
+    for f in datos["features"]:   # Los nombres en la capa plata están en mayúsculas.
         props = {k.lower(): v for k, v in f["properties"].items()}
         f["properties"]["area"] = str(props.get("community", "")).upper()
     return datos
 
 
-# ---------------------------------------------------------------------
-# Encabezado
-# ---------------------------------------------------------------------
+# Encabezado.
 
 st.title("🍽️ Inspecciones de alimentos de Chicago")
 st.caption("Pipeline: API SODA → MongoDB (bronce) → Parquet + PostgreSQL (plata) → DuckDB (oro) → modelo · "
@@ -125,9 +120,7 @@ periodo_sel = st.radio("Periodo del código de alimentos", ["Desde jul-2018", "A
 tabs = st.tabs(["📊 Resumen", "🔎 Factores de riesgo", "🗺️ Mapa", "🤖 Modelo y prioridad",
                 "🏪 Establecimiento", "🩺 Observabilidad"])
 
-# ---------------------------------------------------------------------
-# 1. Resumen
-# ---------------------------------------------------------------------
+# Pestaña 1 con el resumen.
 with tabs[0]:
     resultados = leer_oro("resultados")
     ranking = leer_oro("ranking_prioridad")
@@ -157,9 +150,7 @@ with tabs[0]:
                  labels={"inspecciones": "Inspecciones", "resultado": ""})
     st.plotly_chart(estilo(fig, 320), width="stretch")
 
-# ---------------------------------------------------------------------
-# 2. Factores de riesgo
-# ---------------------------------------------------------------------
+# Pestaña 2 con los factores de riesgo.
 with tabs[1]:
     categorias = leer_oro("tasa_falla_categoria")
     dimension = st.selectbox("Comparar la tasa de falla por", categorias["dimension"].unique())
@@ -184,9 +175,7 @@ with tabs[1]:
         ["numero", "descripcion", "gravedad", "veces", "pct_inspecciones_fallidas"]],
         hide_index=True, width="stretch")
 
-# ---------------------------------------------------------------------
-# 3. Mapa
-# ---------------------------------------------------------------------
+# Pestaña 3 con el mapa.
 with tabs[2]:
     areas = leer_oro("tasa_falla_area")
     geo = geojson_areas()
@@ -217,9 +206,7 @@ with tabs[2]:
         fig.update_traces(marker_size=9)
         st.plotly_chart(estilo(fig, 560), width="stretch")
 
-# ---------------------------------------------------------------------
-# 4. Modelo y prioridad
-# ---------------------------------------------------------------------
+# Pestaña 4 con el modelo y la lista de prioridad.
 with tabs[3]:
     metricas = leer_oro("modelo/metricas")
     if metricas is None:
@@ -285,9 +272,7 @@ with tabs[3]:
         st.download_button("Descargar lista completa (CSV)", filtrado.to_csv(index=False).encode("utf-8"),
                            "lista_prioridad.csv", "text/csv")
 
-# ---------------------------------------------------------------------
-# 5. Ficha de un establecimiento (plata + documento crudo de MongoDB)
-# ---------------------------------------------------------------------
+# Pestaña 5 con la ficha de un establecimiento y su documento crudo de MongoDB.
 with tabs[4]:
     busqueda = st.text_input("Buscar por nombre o número de licencia", placeholder="Ej.: SUBWAY o 1234567")
     if busqueda:
@@ -327,9 +312,7 @@ with tabs[4]:
                 else:
                     st.json(doc)
 
-# ---------------------------------------------------------------------
-# 6. Observabilidad del pipeline (tablas de control en PostgreSQL)
-# ---------------------------------------------------------------------
+# Pestaña 6 con la observabilidad del pipeline.
 with tabs[5]:
     corridas = consultar_postgres("SELECT * FROM control.pipeline_runs ORDER BY inicio DESC LIMIT 30")
     if corridas is None or corridas.empty:
