@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Código del pipeline organizado por las fases de CRISP DM.
 COPY pipeline/ pipeline/
 COPY dashboard/ dashboard/
+COPY .streamlit/ .streamlit/
 COPY sql/ sql/
 COPY docs/ docs/
 COPY tests/ tests/

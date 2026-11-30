@@ -1,0 +1,21 @@
+# Tema del dashboard con la misma paleta de las gráficas.
+[theme]
+base = "light"
+primaryColor = "#1f5fa6"
+backgroundColor = "#f5f7fa"
+secondaryBackgroundColor = "#e9eef5"
+textColor = "#1b2a3a"
+linkColor = "#1f5fa6"
+borderColor = "#dde3ea"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+buttonRadius = "0.6rem"
+font = "sans-serif"
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+metricValueFontWeight = 700
+blueColor = "#1f5fa6"
+orangeColor = "#e8734a"
+greenColor = "#2a9d8f"
+grayColor = "#8a94a0"
+dataframeHeaderBackgroundColor = "#e9eef5"
+chartCategoricalColors = ["#1f5fa6", "#e8734a", "#2a9d8f", "#8a94a0"]

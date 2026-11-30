@@ -41,7 +41,7 @@ Los archivos que están directamente en `pipeline/` son compartidos por todas la
 
 **Parquet** es el formato de las capas plata y oro. Con los datos reales, el mismo contenido ocupa 11,7 MB en Parquet, 72,3 MB en CSV y 176,7 MB en JSON, y la misma consulta tarda 0,007 s contra 2,019 s y 0,458 s (ver la tabla de abajo y `comparar_formatos`).
 
-**Polars** se evaluó para la preparación de datos, que hoy se hace con pandas. Se midió el paso más pesado, separar el texto de violaciones en un millón de filas: Polars lo hace unas 2 veces más rápido, lo que ahorra unos 5 segundos en una corrida completa de unos 10 minutos (menos del 1 %). Las agregaciones pesadas ya las hace DuckDB, que también es columnar y lee el Parquet directo. Por eso el pipeline no usa Polars: sería una tercera librería para el mismo trabajo sin una ganancia que se note, con el mismo criterio con el que no se usó Spark. La medición se puede repetir con los datos reales:
+**Polars** se evaluó para la preparación de datos, que hoy se hace con pandas. Se midió el paso más pesado, separar el texto de violaciones en un millón de filas: Polars lo hace unas 2 veces más rápido, lo que ahorra unos 5 segundos en una corrida completa de unos 11 minutos (menos del 1 %). Las agregaciones pesadas ya las hace DuckDB, que también es columnar y lee el Parquet directo. Por eso el pipeline no usa Polars: sería una tercera librería para el mismo trabajo sin una ganancia que se note, con el mismo criterio con el que no se usó Spark. La medición se puede repetir con los datos reales:
 
 ```bash
 docker compose exec pipeline python -m pipeline.fase3_preparacion.comparacion_polars
@@ -49,16 +49,16 @@ docker compose exec pipeline python -m pipeline.fase3_preparacion.comparacion_po
 
 El resultado queda en `evidencias/comparacion_pandas_polars.csv`.
 
-## Resultados principales (corrida con datos reales, 28-nov-2026)
+## Resultados principales (corrida con datos reales, 30-nov-2026)
 
 **Volumen procesado:** 319.105 inspecciones, 1.032.368 violaciones y 49.423 establecimientos.
 
 | Corrida | Registros descargados | Duración |
 |---|---|---|
-| Carga completa | 319.105 | 594 s (el 57 % es la descarga de la API) |
+| Carga completa | 319.105 | 678 s |
 | Carga incremental (marca de agua) | 4 | 189 s |
 
-**Tamaño de las capas:** bronce 431 MB → plata 98 MB → oro 7 MB.
+**Tamaño de las capas:** bronce 430 MB → plata 98 MB → oro 7 MB.
 
 **Mismo contenido (todas las inspecciones) en tres formatos:**
 
@@ -72,12 +72,12 @@ El resultado queda en `evidencias/comparacion_pandas_polars.csv`.
 
 | Modelo | ROC-AUC | PR-AUC | Fallas encontradas revisando el 20 % de mayor riesgo |
 |---|---|---|---|
-| Regla actual (nivel de riesgo) | 0,498 | 0,211 | 19,5 % |
+| Regla actual (nivel de riesgo) | 0,498 | 0,211 | 19,4 % |
 | Regresión logística | 0,656 | 0,322 | 32,5 % |
-| Random Forest | 0,675 | 0,341 | 33,8 % |
-| **Gradient Boosting** ⭐ | **0,677** | **0,344** | **33,7 %** |
+| Random Forest | 0,675 | 0,341 | 33,6 % |
+| **Gradient Boosting (mejor modelo)** | **0,679** | **0,347** | **34,0 %** |
 
-Con el mismo número de inspecciones, el modelo encuentra **unas 1,7 veces más fallas** que la regla actual, que en la práctica no predice mejor que el azar.
+Con el mismo número de inspecciones, el modelo encuentra **unas 1,75 veces más fallas** que la regla actual, que en la práctica no predice mejor que el azar. Las variables más importantes son los días desde la última inspección, si la visita es una reinspección, las violaciones de la inspección anterior y la tasa histórica de falla del establecimiento.
 
 ## Estructura
 
@@ -87,6 +87,7 @@ proyecto_final_bigdata/
 ├── Dockerfile              # una imagen de Python 3.13 para pipeline, Prefect y dashboard
 ├── requirements.txt
 ├── .env.example            # credenciales (cópielo como .env)
+├── .streamlit/config.toml  # tema del dashboard con la paleta de colores
 ├── pytest.ini
 ├── sql/01_esquema.sql      # esquemas silver y control en PostgreSQL
 ├── pipeline/
@@ -113,12 +114,16 @@ proyecto_final_bigdata/
 │   └── fase6_despliegue/
 │       ├── ranking.py              # lista de prioridad de establecimientos
 │       └── evidencias.py           # PNG, CSV, consultas, log y resumen de cada corrida
-├── dashboard/app.py        # Streamlit (6 pestañas)
+├── dashboard/app.py        # Streamlit (6 pestañas, una sola paleta de colores)
 ├── tests/test_pipeline.py  # 7 pruebas unitarias
 ├── docs/consultas_evidencia.sql   # consultas SQL para las evidencias
 ├── scripts/evidencias.*    # guarda docker ps, pytest, logs y conteo de MongoDB
 └── evidencias/             # se crea sola: gráficas, tablas, logs y resumen de cada corrida
 ```
+
+## Dashboard
+
+El dashboard tiene seis pestañas: **Resumen**, **Factores de riesgo**, **Mapa**, **Modelo y prioridad**, **Establecimiento** y **Observabilidad**. Todo usa una sola paleta: azul `#1f5fa6` como color principal, coral `#e8734a` y verde azulado `#2a9d8f` como acentos y gris `#8a94a0` para las referencias. El tema está en `.streamlit/config.toml`. Si cambia el dashboard o el tema, reconstruya con `docker compose up -d --build`. No hace falta volver a correr el pipeline.
 
 ## Cómo correrlo
 
@@ -191,7 +196,11 @@ Son 7 pruebas unitarias. Verifican la variable objetivo y la regla actual, el pa
 | `logs/pipeline.log` | Log completo de la corrida (flujo y tareas de Prefect) |
 | `resumen.md` | Números de la corrida, métricas de los modelos y comparación de formatos |
 
-Para regenerarlas sin volver a correr el pipeline: `docker compose exec pipeline python -m pipeline.evidencias`
+Para regenerarlas sin volver a correr el pipeline:
+
+```bash
+docker compose exec pipeline python -m pipeline.fase6_despliegue.evidencias
+```
 
 **Complementarias (salidas de consola).** Con los contenedores arriba:
 
@@ -209,6 +218,11 @@ Guardan en `evidencias/manual_<fecha>/`: `docker compose ps`, `pytest -v`, los l
 - [ ] Prefect UI → *Deployments*: `inspecciones-diarias` con la programación diaria
 - [ ] Dashboard: una captura por pestaña
 
+## Limitaciones conocidas
+
+- El ranking se construye por licencia, así que un mismo local con varias licencias puede aparecer más de una vez.
+- La gravedad de muchas violaciones desde jul-2018 queda como "SIN CLASIFICAR", porque no siempre se puede leer la etiqueta del comentario. No afecta al modelo.
+
 ## Problemas comunes
 
 | Síntoma | Solución |
@@ -219,4 +233,5 @@ Guardan en `evidencias/manual_<fecha>/`: `docker compose ps`, `pytest -v`, los l
 | La API responde `429` o es muy lenta | Saque un *app token* gratis en data.cityofchicago.org y póngalo en `SODA_APP_TOKEN` del `.env` |
 | Los mapas salen en blanco | Los mapas base necesitan internet |
 | El dashboard dice "Aún no hay datos" | Corra el paso 4 y recargue la página |
+| El dashboard no muestra los colores nuevos | Revise que exista `.streamlit/config.toml` en la raíz, reconstruya con `docker compose up -d --build` y recargue con Ctrl+F5 |
 | El contenedor `pipeline` se reinicia | Revise `docker compose logs pipeline` |
