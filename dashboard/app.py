@@ -21,30 +21,36 @@ from pipeline import config
 
 st.set_page_config(page_title="Inspecciones de alimentos de Chicago", layout="wide")
 
-# Paleta única del dashboard.
+# Paleta única del dashboard, la misma de la presentación:
+# fondo crema, verde salvia como color principal, verde bosque para títulos y camel como acento.
 # Los mismos colores están en el tema de .streamlit/config.toml.
-AZUL, CORAL, VERDE, GRIS = "#1f5fa6", "#e8734a", "#2a9d8f", "#8a94a0"
-TINTA, TINTA_SUAVE, REJILLA, EJE = "#1b2a3a", "#5a6878", "#e6eaf0", "#c5cdd6"
-SUPERFICIE = "#ffffff"
-COLOR_OK, COLOR_REVISAR = "#1e7d3a", "#b4541a"
+SALVIA, CAMEL, BOSQUE, GRIS = "#6b8a68", "#d4a373", "#344e37", "#a19a8f"
+TERRACOTA = "#c0653a"
+TINTA, TINTA_SUAVE, REJILLA, EJE = "#2e3a2f", "#66705f", "#ece7de", "#d3ccbe"
+CREMA, SUPERFICIE = "#f4f1ec", "#fffdf9"
+COLOR_OK, COLOR_REVISAR = "#4f7a4c", "#b5652f"
 
 # Cada periodo y cada modelo conserva su color en todas las gráficas.
-COLORES_PERIODO = {"Desde jul-2018": AZUL, "Antes de jul-2018": CORAL}
-COLORES_MODELO = {"Regla actual (nivel de riesgo)": GRIS, "Regresión logística": AZUL,
-                  "Random Forest": CORAL, "Gradient Boosting": VERDE}
-COLORES_CORRIDA = {"Completada": AZUL, "Con error": CORAL}
+COLORES_PERIODO = {"Desde jul-2018": SALVIA, "Antes de jul-2018": CAMEL}
+COLORES_MODELO = {"Regla actual (nivel de riesgo)": GRIS, "Regresión logística": SALVIA,
+                  "Random Forest": CAMEL, "Gradient Boosting": BOSQUE}
+COLORES_CORRIDA = {"Completada": SALVIA, "Con error": TERRACOTA}
 
-# La tasa de falla va en azul y la probabilidad de falla en coral.
-SECUENCIAL = ["#e3edf8", "#b7cfea", "#7fa9d6", "#4a83c0", "#1f5fa6", "#163f73"]
-SECUENCIAL_CORAL = ["#fbe3d8", "#f6b99c", "#ef9068", "#e8734a", "#c4552f", "#8f3a1d"]
+# La tasa de falla va en verde y la probabilidad de falla en camel.
+SECUENCIAL = ["#eef2ea", "#cfdcc9", "#a8c09f", "#7d9f78", "#557a55", "#344e37"]
+SECUENCIAL_CORAL = ["#f7ebdd", "#ecd0b0", "#e0b386", "#d4955c", "#b87440", "#8a522a"]
 CENTRO_CHICAGO = {"lat": 41.84, "lon": -87.68}
-FUENTE = "Source Sans, Source Sans Pro, Segoe UI, Helvetica, Arial, sans-serif"
+FUENTE = "Open Sans, Segoe UI, Helvetica, Arial, sans-serif"
+FUENTE_TITULOS = "League Spartan, Open Sans, Segoe UI, Arial, sans-serif"
+
+# Integrantes del equipo para el encabezado.
+INTEGRANTES = ["Carmen Celeste Duran Baez", "Jorge Esteban Diaz Bernal", "Mariana Salas Gutiérrez"]
 
 # Plantilla de Plotly con la paleta para que todas las gráficas se vean iguales.
 pio.templates["chicago"] = go.layout.Template(layout=dict(
     font=dict(family=FUENTE, size=13, color=TINTA),
-    title=dict(font=dict(size=16, color=TINTA)),
-    colorway=[AZUL, CORAL, VERDE, GRIS],
+    title=dict(font=dict(family=FUENTE_TITULOS, size=18, color=BOSQUE, weight=700)),
+    colorway=[SALVIA, CAMEL, BOSQUE, GRIS],
     paper_bgcolor=SUPERFICIE, plot_bgcolor=SUPERFICIE,
     xaxis=dict(showgrid=False, linecolor=EJE, ticks="outside", tickcolor=EJE, zeroline=False,
                tickfont=dict(color=TINTA_SUAVE), title=dict(font=dict(color=TINTA_SUAVE))),
@@ -60,27 +66,58 @@ pio.templates.default = "plotly_white+chicago"
 # Estilos de la página que el tema de Streamlit no cubre.
 st.markdown(f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Open+Sans:wght@400;600;700&display=swap');
 .block-container {{ padding-top: 2rem; }}
+
+/* Encabezado con el estilo de la portada: fondo crema, título en verde bosque y franja salvia. */
 .encabezado {{
-    background: linear-gradient(120deg, {AZUL} 0%, #163f73 100%);
-    border-radius: 14px; padding: 1.6rem 2rem; margin-bottom: 1.2rem; color: white;
+    position: relative; overflow: hidden; background: {SUPERFICIE};
+    border: 1px solid {REJILLA}; border-radius: 16px; padding: 2rem 2.4rem 1.6rem 0;
+    margin-bottom: 1.4rem; box-shadow: 0 2px 10px rgba(52,78,55,0.06);
 }}
-.encabezado h1 {{ color: white; font-size: 2rem; font-weight: 700; margin: 0; padding: 0; }}
-.encabezado p {{ color: #d6e2f1; margin: 0.35rem 0 0.9rem 0; font-size: 1rem; }}
+.encabezado h1 {{
+    font-family: {FUENTE_TITULOS}; color: {BOSQUE}; font-size: 2.6rem; font-weight: 800;
+    text-transform: uppercase; line-height: 1.05; letter-spacing: 0.01em;
+    margin: 0 0 1.1rem 2.4rem; padding: 0; max-width: 62%;
+}}
+.franja {{
+    display: inline-block; background: {SALVIA}; color: white; font-size: 1.15rem;
+    letter-spacing: 0.04em; padding: 0.55rem 2rem 0.55rem 2.4rem; margin-bottom: 1.1rem;
+}}
+.etapas {{ margin-left: 2.4rem; }}
 .etapa {{
-    display: inline-block; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25);
-    border-radius: 999px; padding: 0.2rem 0.8rem; margin: 0.15rem 0.1rem; font-size: 0.85rem; color: white;
+    display: inline-block; background: {CREMA}; border: 1px solid {EJE}; color: {BOSQUE};
+    border-radius: 999px; padding: 0.2rem 0.85rem; margin: 0.15rem 0.1rem; font-size: 0.82rem; font-weight: 600;
 }}
-.flecha {{ color: #9fb9da; margin: 0 0.2rem; }}
+.flecha {{ color: {CAMEL}; margin: 0 0.2rem; font-weight: 700; }}
+.integrantes {{
+    margin: 1rem 0 0 2.4rem; color: {TINTA_SUAVE}; font-size: 0.82rem;
+    text-transform: uppercase; letter-spacing: 0.05em;
+}}
+/* Círculos decorativos a la derecha con los colores de la paleta. */
+.deco {{ position: absolute; border-radius: 50%; }}
+.deco.d1 {{ width: 230px; height: 230px; background: {SALVIA}; opacity: 0.22; right: -40px; top: -60px; }}
+.deco.d2 {{ width: 150px; height: 150px; background: {CAMEL}; opacity: 0.45; right: 140px; top: 70px; }}
+.deco.d3 {{ width: 90px; height: 90px; background: {BOSQUE}; opacity: 0.85; right: 60px; top: 150px; }}
+
+h2, h3 {{ color: {BOSQUE} !important; text-transform: uppercase; letter-spacing: 0.02em; }}
+
 div[data-testid="stMetric"] {{
-    background: {SUPERFICIE}; border-left: 4px solid {AZUL} !important;
-    box-shadow: 0 1px 3px rgba(27,42,58,0.06);
+    background: {SUPERFICIE}; border-left: 5px solid {SALVIA} !important;
+    box-shadow: 0 1px 4px rgba(52,78,55,0.07);
 }}
-div[data-testid="stMetricLabel"] p {{ color: {TINTA_SUAVE}; font-size: 0.9rem; }}
+[data-testid="stMetricLabel"] p {{
+    color: {TINTA_SUAVE}; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em;
+}}
+div[data-testid="stMetricValue"] {{ font-family: {FUENTE_TITULOS}; color: {BOSQUE}; }}
 div[data-testid="stPlotlyChart"] {{
-    background: {SUPERFICIE}; border: 1px solid {REJILLA}; border-radius: 12px; padding: 0.4rem;
+    background: {SUPERFICIE}; border: 1px solid {REJILLA}; border-radius: 14px; padding: 0.5rem;
+    box-shadow: 0 1px 4px rgba(52,78,55,0.05);
 }}
-button[data-baseweb="tab"] p {{ font-size: 1rem; font-weight: 600; }}
+[role="tab"] p {{
+    font-family: {FUENTE_TITULOS}; font-size: 1.05rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.03em;
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -171,9 +208,11 @@ etapas = ["API SODA", "MongoDB (bronce)", "Parquet y PostgreSQL (plata)", "DuckD
 flujo = '<span class="flecha">&rsaquo;</span>'.join(f'<span class="etapa">{e}</span>' for e in etapas)
 st.markdown(f"""
 <div class="encabezado">
-  <h1>Inspecciones de alimentos de Chicago</h1>
-  <p>Pipeline de datos orquestado con Prefect</p>
-  {flujo}
+  <span class="deco d1"></span><span class="deco d2"></span><span class="deco d3"></span>
+  <h1>Inspecciones de alimentos en Chicago</h1>
+  <div class="franja">BIG DATA TOOLS · Pipeline orquestado con Prefect</div>
+  <div class="etapas">{flujo}</div>
+  <div class="integrantes">{" · ".join(INTEGRANTES)}</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -329,7 +368,7 @@ with tabs[3]:
         fig.update_traces(line_dash="dot", selector=dict(name="Regla actual (nivel de riesgo)"))
         mostrar(fig, 380, col1)
         importancia = leer_oro("modelo/importancia").sort_values("importancia")
-        fig = px.bar(importancia, x="importancia", y="variable", orientation="h", color_discrete_sequence=[AZUL],
+        fig = px.bar(importancia, x="importancia", y="variable", orientation="h", color_discrete_sequence=[SALVIA],
                      error_x="desviacion", title=f"Importancia de variables ({mejor['modelo']})",
                      labels={"importancia": "Caída del ROC-AUC al permutar", "variable": ""})
         fig.update_traces(error_x_color=TINTA_SUAVE, error_x_thickness=1)
@@ -348,7 +387,7 @@ with tabs[3]:
         st.dataframe(filtrado.drop(columns=["latitud", "longitud"]).head(100), hide_index=True,
                      width="stretch",
                      column_config={"probabilidad_falla": st.column_config.ProgressColumn(
-                         "Probabilidad de falla", min_value=0, max_value=1, format="%.2f", color=CORAL)})
+                         "Probabilidad de falla", min_value=0, max_value=1, format="%.2f", color=CAMEL)})
         st.download_button("Descargar lista completa (CSV)", filtrado.to_csv(index=False).encode("utf-8"),
                            "lista_prioridad.csv", "text/csv", type="primary")
 
@@ -425,12 +464,12 @@ with tabs[5]:
                                      f"WHERE run_id = '{ultima['run_id']}'")
         if tiempos is not None and not tiempos.empty:
             fig = px.bar(tiempos.sort_values("segundos"), x="segundos", y="tarea", orientation="h",
-                         color_discrete_sequence=[AZUL], title="Tiempo por tarea (última corrida)",
+                         color_discrete_sequence=[SALVIA], title="Tiempo por tarea (última corrida)",
                          labels={"segundos": "Segundos", "tarea": ""})
             mostrar(fig, 360, col1)
         capas = pd.DataFrame({"capa": ["Bronce", "Plata", "Oro"],
                               "mb": [ultima["mb_bronce"], ultima["mb_plata"], ultima["mb_oro"]]})
-        fig = px.bar(capas, x="capa", y="mb", color_discrete_sequence=[AZUL], text_auto=".1f",
+        fig = px.bar(capas, x="capa", y="mb", color_discrete_sequence=[SALVIA], text_auto=".1f",
                      title="Tamaño de cada capa del lakehouse (MB)", labels={"capa": "", "mb": "MB"})
         fig.update_traces(textposition="outside", textfont_color=TINTA_SUAVE, cliponaxis=False)
         mostrar(fig, 360, col2)
@@ -451,11 +490,11 @@ with tabs[5]:
     if formatos is not None:
         st.subheader("¿Por qué Parquet? Mismo contenido en tres formatos")
         col1, col2 = st.columns(2)
-        fig = px.bar(formatos, x="formato", y="mb", color_discrete_sequence=[AZUL], text_auto=".2f",
+        fig = px.bar(formatos, x="formato", y="mb", color_discrete_sequence=[SALVIA], text_auto=".2f",
                      title="Tamaño en disco (MB)", labels={"formato": "", "mb": "MB"})
         fig.update_traces(textposition="outside", textfont_color=TINTA_SUAVE, cliponaxis=False)
         mostrar(fig, 300, col1)
-        fig = px.bar(formatos, x="formato", y="segundos_consulta", color_discrete_sequence=[CORAL],
+        fig = px.bar(formatos, x="formato", y="segundos_consulta", color_discrete_sequence=[CAMEL],
                      text_auto=".3f", title="Tiempo de una consulta con DuckDB (s)",
                      labels={"formato": "", "segundos_consulta": "Segundos"})
         fig.update_traces(textposition="outside", textfont_color=TINTA_SUAVE, cliponaxis=False)

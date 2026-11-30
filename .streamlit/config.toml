@@ -1,21 +1,23 @@
-# Tema del dashboard con la misma paleta de las gráficas.
+# Tema del dashboard con la misma paleta de la presentación (crema, verde salvia, verde bosque y camel).
+# Los mismos colores están al inicio de dashboard/app.py.
 [theme]
 base = "light"
-primaryColor = "#1f5fa6"
-backgroundColor = "#f5f7fa"
-secondaryBackgroundColor = "#e9eef5"
-textColor = "#1b2a3a"
-linkColor = "#1f5fa6"
-borderColor = "#dde3ea"
+primaryColor = "#6b8a68"
+backgroundColor = "#f4f1ec"
+secondaryBackgroundColor = "#e8e2d6"
+textColor = "#2e3a2f"
+linkColor = "#4f6e4c"
+borderColor = "#dcd5c7"
 showWidgetBorder = true
-baseRadius = "0.6rem"
-buttonRadius = "0.6rem"
-font = "sans-serif"
-headingFontWeights = [700, 600, 600, 600, 600, 600]
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+font = "Open Sans:https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap, sans-serif"
+headingFont = "League Spartan:https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&display=swap, sans-serif"
+headingFontWeights = [800, 700, 700, 700, 600, 600]
 metricValueFontWeight = 700
-blueColor = "#1f5fa6"
-orangeColor = "#e8734a"
-greenColor = "#2a9d8f"
-grayColor = "#8a94a0"
-dataframeHeaderBackgroundColor = "#e9eef5"
-chartCategoricalColors = ["#1f5fa6", "#e8734a", "#2a9d8f", "#8a94a0"]
+blueColor = "#6b8a68"
+orangeColor = "#d4a373"
+greenColor = "#344e37"
+grayColor = "#a19a8f"
+dataframeHeaderBackgroundColor = "#e8e2d6"
+chartCategoricalColors = ["#6b8a68", "#d4a373", "#344e37", "#a19a8f"]
