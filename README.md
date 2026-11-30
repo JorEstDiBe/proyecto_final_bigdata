@@ -231,6 +231,8 @@ Guardan en `evidencias/manual_<fecha>/`: `docker compose ps`, `pytest -v`, los l
 | `prefect_grafo_tareas_logs.png` | Grafo de tareas por fase de CRISP-DM y logs de la corrida |
 | `prefect_artifacts.png` | Artefactos `resumen-corrida`, `calidad-datos` y `metricas-modelos` |
 | `prefect_deployment.png` | Deployment `inspecciones-diarias` programado todos los días a las 6:00 a. m. |
+| `docker_desktop_contenedores.png` | Docker Desktop con los 5 contenedores del proyecto y sus puertos |
+| `mongodb_conteo_terminal.png` | Conteo en el contenedor de MongoDB: 319.105 documentos crudos (capa bronce) |
 | `dashboard_1_resumen.png` | Indicadores generales, tasa de falla mensual y resultados (desde jul-2018) |
 | `dashboard_1_resumen_antes_2018.png` | La misma pestaña con el periodo anterior a jul-2018 |
 | `dashboard_2_factores_riesgo.png` | Tasa de falla por tipo de establecimiento y top 10 de violaciones |
