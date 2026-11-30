@@ -1,0 +1,4 @@
+﻿formato,mb,segundos_consulta
+CSV,72.27,0.562
+JSON,176.74,0.775
+Parquet,11.64,0.039

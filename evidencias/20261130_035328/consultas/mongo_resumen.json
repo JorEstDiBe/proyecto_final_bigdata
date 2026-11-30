@@ -1,0 +1,42 @@
+{
+  "coleccion": "chicago.inspecciones_raw",
+  "documentos": 319105,
+  "con_ubicacion_geojson": 318040,
+  "indices": [
+    "_id_",
+    "license__1",
+    "dba_name_1",
+    "ubicacion_2dsphere"
+  ],
+  "documento_ejemplo": {
+    "_id": 44247,
+    "inspection_id": "44247",
+    "dba_name": "EAT A PITA",
+    "aka_name": "EAT A PITA",
+    "license_": "1222441",
+    "facility_type": "Restaurant",
+    "risk": "Risk 1 (High)",
+    "address": "3155 N HALSTED ST",
+    "city": "CHICAGO",
+    "state": "IL",
+    "zip": "60657",
+    "inspection_date": "2010-01-05T00:00:00.000",
+    "inspection_type": "Complaint",
+    "results": "Pass",
+    "violations": "30. FOOD IN ORIGINAL CONTAINER, PROPERLY LABELED: CUSTOMER ADVISORY POSTED AS NEEDED - Comments: All food not stored in the original container shall be stored in properly labeled containers.  OBSERVED SEVERAL FOODS IN COOLERS WITHOUT A LABEL AND DATE.  MUST LABEL AND DATE ALL PREPARED FOODS. | 32. FOOD AND NON-FOOD CONTACT SURFACES PROPERLY DESIGNED, CONSTRUCTED AND MAINTAINED - Comments: OBSERVED TORN DOOR GASKET ON DOOR OF \"CHILL ISLE\" REACH-IN COOLER.  MUST REPLACE.  OBSERVED EXPOSED INSULATION INSIDE OF THE 2 DOOR PREP COOLER.  MUST REPAIR.  REPLACE THE CRACKED LIGHT SHIELD IN THE REAR AREA OVER THE PREP TABLE.  OBSERVED CARDBOARD STORED INSIDE OF THE DRESSING COOLER AND ON WIRE RACKS IN THE BASEMENT WALK-IN COOLER.  MUST REMOVE CARDBOARD. | 33. FOOD AND NON-FOOD CONTACT EQUIPMENT UTENSILS CLEAN, FREE OF ABRASIVE DETERGENTS - Comments: All food and non-food contact surfaces of equipment and all food storage utensils shall be thoroughly cleaned and sanitized daily.  DETAIL CLEAN GREASE FROM ALL COKING EQUIPMENT.  DETAIL CLEAN THE LIGHT SHIELD IN THE FRONT PREP AREA.DETAIL CLEAN THE WIRE RACKS OF THE BASEMENT WALK-IN COOLER AND INTERIOR OF BASEMENT ICE CREAM FREEZER. | 34. FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COVING INSTALLED, DUST-LESS CLEANING METHODS USED - Comments: The floors shall be constructed per code, be smooth and easily cleaned, and be kept clean and in good repair.  DETAIL CLEAN THE FLOOR IN THE FRONT PREP AREA. | 37. TOILET ROOM DOORS SELF CLOSING: DRESSING ROOMS WITH LOCKERS PROVIDED: COMPLETE SEPARATION FROM LIVING/SLEEPING QUARTERS - Comments: Toilet rooms shall be completely enclosed and shall be vented to the outside air or mechanically ventilated.  VENTILATION FAN IN THE BASEMENT RESTROOM IS NOT OPERATIONAL.  MUST REPAIR. | 41. PREMISES MAINTAINED FREE OF LITTER, UNNECESSARY ARTICLES, CLEANING  EQUIPMENT PROPERLY STORED - Comments: All parts of the food establishment and all parts of the property used in connection with the operation of the establishment shall be kept neat and clean and should not produce any offensive odors.  OBSERVED EXCESSIVE CLUTTER IN THE BASEMENT OFFICE AREA.  MUST CLEAN, ORGANIZE AND REMOVE UNNECESSARY ARTICLES.  STORE REMAINING ARTICLES AT LEAST 6\" OFF OF THE FLOOR.",
+    "latitude": "41.93944115701468",
+    "longitude": "-87.64910277148812",
+    "location": {
+      "latitude": "41.93944115701468",
+      "longitude": "-87.64910277148812",
+      "human_address": "{\"address\": \"\", \"city\": \"\", \"state\": \"\", \"zip\": \"\"}"
+    },
+    "ubicacion": {
+      "type": "Point",
+      "coordinates": [
+        -87.64910277148812,
+        41.93944115701468
+      ]
+    }
+  }
+}

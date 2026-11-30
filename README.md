@@ -211,12 +211,33 @@ powershell -ExecutionPolicy Bypass -File scripts\evidencias.ps1    # Windows
 
 Guardan en `evidencias/manual_<fecha>/`: `docker compose ps`, `pytest -v`, los logs del contenedor `pipeline` y el conteo de MongoDB.
 
-**Capturas de pantalla que faltan a mano** (no se pueden generar por código):
-- [ ] Prefect UI → *Runs*: corridas completa e incremental en estado *Completed*
-- [ ] Prefect UI → grafo de tareas de una corrida
-- [ ] Prefect UI → *Artifacts*: `resumen-corrida`, `calidad-datos` y `metricas-modelos`
-- [ ] Prefect UI → *Deployments*: `inspecciones-diarias` con la programación diaria
-- [ ] Dashboard: una captura por pestaña
+**Evidencias incluidas en el repositorio:**
+
+| Carpeta | Qué prueba |
+|---|---|
+| `evidencias/20261130_004040/` | Carga completa en el equipo de desarrollo |
+| `evidencias/20261130_023538/` | Carga completa en un segundo equipo (el proyecto se reproduce desde cero con Docker) |
+| `evidencias/20261130_034839/` | Carga incremental con marca de agua (4 registros nuevos, 191 s) |
+| `evidencias/20261130_035328/` | Evidencias regeneradas con el script, sin volver a correr el pipeline |
+| `evidencias/manual_20261129_225317/` | `docker compose ps` (5 servicios arriba), `pytest -v` (7 de 7 pruebas pasan), logs del contenedor `pipeline` y conteo de MongoDB (319.105 documentos) |
+| `evidencias/capturas/` | Capturas de Prefect y del dashboard (lista abajo) |
+
+**Capturas de pantalla (`evidencias/capturas/`):**
+
+| Archivo | Qué muestra |
+|---|---|
+| `prefect_resumen.png` | Panel de Prefect: 2 corridas y 30 tareas completadas, 0 fallidas |
+| `prefect_runs.png` | Corridas completa e incremental en estado *Completed* |
+| `prefect_grafo_tareas_logs.png` | Grafo de tareas por fase de CRISP-DM y logs de la corrida |
+| `prefect_artifacts.png` | Artefactos `resumen-corrida`, `calidad-datos` y `metricas-modelos` |
+| `prefect_deployment.png` | Deployment `inspecciones-diarias` programado todos los días a las 6:00 a. m. |
+| `dashboard_1_resumen.png` | Indicadores generales, tasa de falla mensual y resultados (desde jul-2018) |
+| `dashboard_1_resumen_antes_2018.png` | La misma pestaña con el periodo anterior a jul-2018 |
+| `dashboard_2_factores_riesgo.png` | Tasa de falla por tipo de establecimiento y top 10 de violaciones |
+| `dashboard_3_mapa.png` | Mapa de tasa de falla por área comunitaria y establecimientos prioritarios |
+| `dashboard_4_modelo_prioridad.png` | Métricas, curva de captura, ROC, importancia de variables y lista de prioridad |
+| `dashboard_5_establecimiento.png` | Ficha e historial de un establecimiento con su probabilidad de falla |
+| `dashboard_6_observabilidad.png` | Corridas, tiempo por tarea, tamaño de capas, calidad de datos y comparación de formatos |
 
 ## Limitaciones conocidas
 

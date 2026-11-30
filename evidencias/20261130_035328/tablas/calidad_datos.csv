@@ -1,0 +1,8 @@
+﻿chequeo,valor,critico,ok
+Inspecciones en plata > 0,319105.0,True,True
+inspection_id duplicados,0.0,True,True
+Fechas fuera de rango (antes de 2010 o futuras),0.0,False,True
+Registros crudos descartados en limpieza (%),0.0,False,True
+Inspecciones sin coordenadas (%),0.33,False,True
+Violaciones que no siguen el patrón (%),0.0,False,True
+Inspecciones sin licencia válida (%),0.27,False,True

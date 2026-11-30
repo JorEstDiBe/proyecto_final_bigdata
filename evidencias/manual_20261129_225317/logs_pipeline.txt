@@ -1,0 +1,8 @@
+﻿pipeline  | Your flow 'inspecciones-chicago' is being served and polling for scheduled runs!
+pipeline  | 
+pipeline  | To trigger a run for this flow, use the following command:
+pipeline  | 
+pipeline  |         $ prefect deployment run 'inspecciones-chicago/inspecciones-diarias'
+pipeline  | 
+pipeline  | You can also run your flow via the Prefect UI: http://prefect-server:4200/deployments/deployment/2bb3e04c-7d7b-45a3-b1c0-f5eb7f5b91e8
+pipeline  | 

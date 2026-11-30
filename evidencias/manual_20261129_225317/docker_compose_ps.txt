@@ -1,0 +1,6 @@
+﻿NAME              IMAGE                         COMMAND                  SERVICE          CREATED             STATUS                       PORTS
+dashboard         chicago-inspecciones:latest   "streamlit run dashbÔÇª"   dashboard        44 minutes ago      Up 44 minutes                0.0.0.0:8501->8501/tcp, [::]:8501->8501/tcp
+docker_mongo      mongo:7                       "docker-entrypoint.sÔÇª"   mongo            About an hour ago   Up About an hour             0.0.0.0:27017->27017/tcp, [::]:27017->27017/tcp
+docker_postgres   postgres:16                   "docker-entrypoint.sÔÇª"   postgres         About an hour ago   Up About an hour (healthy)   0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp
+pipeline          chicago-inspecciones:latest   "python -m pipeline.ÔÇª"   pipeline         44 minutes ago      Up 44 minutes                
+prefect_server    chicago-inspecciones:latest   "prefect server starÔÇª"   prefect-server   44 minutes ago      Up 44 minutes (healthy)      0.0.0.0:4200->4200/tcp, [::]:4200->4200/tcp

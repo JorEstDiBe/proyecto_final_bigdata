@@ -1,0 +1,2 @@
+﻿run_id,modo,estado,inicio,fin,duracion_seg,registros_extraidos,documentos_mongo,inspecciones_plata,violaciones_plata,mb_bronce,mb_plata,mb_oro,error
+249cf566-25ad-427b-ac85-e7db65be5dc8,completa,COMPLETED,2026-11-30 02:35:38.335771,2026-11-30 02:40:45.936537,307.6,319105,319105,319105,1032368,429.7,98.34,7.08,

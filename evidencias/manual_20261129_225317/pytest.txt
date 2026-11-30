@@ -1,0 +1,18 @@
+﻿============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.7.0 -- /usr/local/bin/python3.13
+cachedir: .pytest_cache
+rootdir: /app
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/test_pipeline.py::test_parseo_violaciones_y_gravedad PASSED        [ 14%]
+tests/test_pipeline.py::test_limpieza_objetivo_licencia_y_duplicados PASSED [ 28%]
+tests/test_pipeline.py::test_normalizacion_tipo_establecimiento PASSED   [ 42%]
+tests/test_pipeline.py::test_variables_del_modelo_sin_fuga_de_informacion PASSED [ 57%]
+tests/test_pipeline.py::test_captura_top20 PASSED                        [ 71%]
+tests/test_pipeline.py::test_chequeos_de_calidad PASSED                  [ 85%]
+tests/test_pipeline.py::test_objetivo_y_regla_actual PASSED              [100%]
+
+============================== 7 passed in 6.69s ===============================

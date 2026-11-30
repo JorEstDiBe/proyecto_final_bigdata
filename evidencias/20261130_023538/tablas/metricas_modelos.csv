@@ -1,0 +1,5 @@
+﻿modelo,roc_auc,pr_auc,precision,recall,captura_top20,tasa_falla_prueba,filas_entrenamiento,filas_prueba,mejor
+Regla actual (nivel de riesgo),0.4976,0.2107,,,0.2017,0.2116,93874,28497,False
+Regresión logística,0.6557,0.322,0.2935,0.6142,0.3251,0.2116,93874,28497,False
+Random Forest,0.6748,0.341,0.3145,0.5996,0.3357,0.2116,93874,28497,False
+Gradient Boosting,0.6789,0.3456,0.3115,0.611,0.3425,0.2116,93874,28497,True
